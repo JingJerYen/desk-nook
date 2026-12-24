@@ -1,0 +1,34 @@
+// The baked pet file: one place that both writes it (bake) and reads it (game), so they cannot drift.
+import type { Mesh, V3 } from './sdf';
+export interface PetMeta {
+  pivots: { head: V3; ear: V3; tail1: V3; tail2: V3; arm: V3; leg: V3 };
+  eyes: { x: number; y: number; z: number; r: number; yaw: number; sleepy?: boolean };
+  nose?: { y: number; z: number; r: V3; col: string };
+  nostril?: number[];
+  mouth: { y: number; z: number; w: number; smile: V3[][] };
+  brow?: { x: number; y: number; z: number; col: string };
+  whiskers?: number[][];
+}
+const Q = 8192; // positions are stored as 1/8192 units
+export interface PetBuffers { pos: Float32Array; nor: Int8Array; col: Float32Array; bone: Uint8Array; weight: Uint8Array; fur: Uint8Array; idx: Uint16Array }
+const pad4 = (n: number) => (n + 3) & ~3;
+function layout(n: number, m: number) {
+  let o = 8; const at = (bytes: number) => { const s = o; o = pad4(o + bytes); return s; };
+  const r = { pos: at(n * 6), nor: at(n * 3), col: at(n * 3), bone: at(n * 4), weight: at(n * 4), fur: at(n), idx: at(m * 2) }; return { ...r, size: o };
+}
+export function encodePet(m: Mesh, fur: number[]): Uint8Array {
+  const n = m.pos.length / 3, L = layout(n, m.idx.length); if (n > 65535) throw new Error('too many vertices for 16-bit indices');
+  const b = new ArrayBuffer(L.size); new Uint32Array(b, 0, 2).set([n, m.idx.length]);
+  new Int16Array(b, L.pos, n * 3).set(m.pos.map((v) => Math.round(v * Q))); new Int8Array(b, L.nor, n * 3).set(m.nor.map((v) => Math.round(v * 127)));
+  new Uint8Array(b, L.col, n * 3).set(m.col.map((v) => Math.round(v * 255))); new Uint8Array(b, L.bone, n * 4).set(m.bone);
+  new Uint8Array(b, L.weight, n * 4).set(m.weight.map((v) => Math.round(v * 255))); new Uint8Array(b, L.fur, n).set(fur.map((v) => Math.round(v * 255))); new Uint16Array(b, L.idx, m.idx.length).set(m.idx);
+  return new Uint8Array(b);
+}
+const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+export function decodePet(b: ArrayBuffer): PetBuffers {
+  const [n, m] = new Uint32Array(b, 0, 2), L = layout(n, m);
+  return {
+    pos: Float32Array.from(new Int16Array(b, L.pos, n * 3), (v) => v / Q), nor: new Int8Array(b, L.nor, n * 3), col: Float32Array.from(new Uint8Array(b, L.col, n * 3), (v) => toLinear(v / 255)),
+    bone: new Uint8Array(b, L.bone, n * 4), weight: new Uint8Array(b, L.weight, n * 4), fur: new Uint8Array(b, L.fur, n), idx: new Uint16Array(b, L.idx, m),
+  };
+}

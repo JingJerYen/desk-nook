@@ -1,0 +1,25 @@
+{
+  "name": "desk-nook",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "bake": "node scripts/bake.mjs",
+    "dev": "npm run bake && vite --host",
+    "build": "npm run bake && tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "@types/webxr": "^0.5.24",
+    "esbuild": "^0.28.2",
+    "iwer": "^2.10.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
