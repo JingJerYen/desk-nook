@@ -1,0 +1,1 @@
+{ "name": "桌角小窩", "short_name": "桌角小窩", "lang": "zh-Hant-TW", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#D5E3DA", "theme_color": "#D5E3DA", "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

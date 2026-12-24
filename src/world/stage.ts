@@ -1,0 +1,90 @@
+// The patch of desk where everything happens: the pet, its ball and bowl, and the rules between them.
+import * as THREE from 'three';
+import type { PetEvent, Surroundings } from '../pets/brain';
+import { Pet } from '../pets/pet';
+import type { Species } from '../pets/species';
+import { T } from '../tuning';
+import { Ball } from './ball';
+import { Effects } from './effects';
+import { bowl, shadowCatcher, yarnBall } from './props';
+
+export type StageMode = 'nook' | 'desk' | 'ar';
+export class Stage {
+  readonly group = new THREE.Group();
+  readonly ball = new Ball();
+  readonly effects = new Effects();
+  pet: Pet | null = null;
+  mode: StageMode = 'nook';
+  /** While true, the ball hops back to the player's hand after each fetch. */
+  playing = false;
+  onEvent: (e: PetEvent) => void = () => {};
+  private ballMesh = yarnBall();
+  private catcher = shadowCatcher();
+  private dish: { group: THREE.Group; food: THREE.Object3D[]; x: number; z: number; gone: number } | null = null;
+  private back = 0; private zzz = 0; private brushed = 0;
+  private eye = new THREE.Vector3(0, 1.5, 4); private hand = new THREE.Vector3(); private v = new THREE.Vector3();
+  private loading = 0;
+
+  constructor() { this.group.add(this.ballMesh, this.catcher, this.effects.group); this.ballMesh.visible = false; }
+
+  async setPet(species: Species): Promise<void> {
+    if (this.pet?.species === species) return;
+    const turn = ++this.loading, p = await Pet.load(species, (e) => this.hear(e)); if (turn !== this.loading) { p.dispose(); return; }
+    if (this.pet) { this.group.remove(this.pet.root); this.pet.dispose(); }
+    this.pet = p; this.group.add(p.root); this.reset(); p.anim.land(); this.effects.burst('fluff', 0, p.height + 0.05, 0, 4, 0.35);
+  }
+  setMode(m: StageMode): void { this.mode = m; this.catcher.visible = m !== 'desk'; this.group.visible = m !== 'ar'; this.group.position.set(0, 0, 0); this.group.rotation.set(0, 0, 0); this.group.scale.setScalar(1); this.reset(); }
+  reset(): void { this.playing = false; this.ball.state = 'away'; this.clearDish(); this.pet?.place(0, 0, 0); }
+
+  get roam(): number { return this.mode === 'nook' ? 0 : this.mode === 'desk' ? T.ROAM_VIRTUAL : Math.min(T.ROAM_RADIUS, T.ROAM_MAX_M / this.group.scale.x); }
+  private get around(): Surroundings {
+    const b = this.ball; return { roam: this.roam, viewer: { x: this.eye.x, z: this.eye.z }, bowl: this.dish && this.dish.gone === 0 ? { x: this.dish.x, z: this.dish.z, left: 1 } : null, ball: b.state === 'flying' || b.state === 'resting' ? { x: b.x, z: b.z, resting: b.state === 'resting', held: false } : null };
+  }
+
+  feed(): boolean {
+    const p = this.pet; if (!p || this.dish || p.brain.busy) return false;
+    const b = p.brain, dx = this.eye.x - b.x, dz = this.eye.z - b.z, d = Math.hypot(dx, dz) || 1, reach = 0.78; let x = b.x + (dx / d) * reach, z = b.z + (dz / d) * reach;
+    const far = Math.hypot(x, z), max = this.roam + 0.35; if (far > max) { x *= max / far; z *= max / far; }
+    const made = bowl(p.species); made.group.position.set(x, 0, z); made.group.scale.setScalar(0.01); this.group.add(made.group); this.dish = { ...made, x, z, gone: 0 }; b.noticeBowl(); return true;
+  }
+  takeBall(on: boolean): void { this.playing = on; if (on && this.ball.state === 'away') this.ball.state = 'hand'; if (!on && this.ball.state === 'hand') this.ball.state = 'away'; }
+  /** `side` is how far the flick leans right (radians), `power` its speed in screen heights per second. */
+  throwBall(side: number, power: number): void {
+    if (this.ball.state !== 'hand') return; const away = Math.atan2(-this.eye.x, -this.eye.z) - side;
+    const k = THREE.MathUtils.clamp((power - T.THROW_SLOW) / (T.THROW_FAST - T.THROW_SLOW), 0, 1), r = this.roam * (T.THROW_NEAR + (T.THROW_FAR - T.THROW_NEAR) * k);
+    this.ball.toss(this.hand, { x: Math.sin(away) * r, z: Math.cos(away) * r }); this.pet?.brain.noticeBall();
+  }
+  call(): void { this.pet?.brain.call({ x: this.eye.x, z: this.eye.z }); }
+  walkTo(x: number, z: number): void { if (Math.hypot(x, z) <= this.roam) this.pet?.brain.walkTo({ x, z }); }
+  brush(at: THREE.Vector3, distance: number): void { this.brushed += distance; if (this.brushed > T.BRUSH_FLUFF_EVERY) { this.brushed = 0; this.effects.burst('fluff', at.x, at.y + 0.05, at.z, 2, 0.08); } }
+  poke(): void { const p = this.pet; if (!p) return; p.brain.wake(); p.anim.poke(); p.anim.touched = T.TOUCH_GLOW; this.effects.burst('heart', p.pose.x, p.height + 0.1, p.pose.z + 0.2, 1, 0.12); }
+
+  private hear(e: PetEvent): void {
+    const p = this.pet; if (!p) return; const { x, z } = p.brain, h = p.height;
+    if (e === 'picked') this.ball.state = 'mouth';
+    if (e === 'dropped') { this.ball.rest(x + Math.sin(p.brain.yaw) * 0.5, z + Math.cos(p.brain.yaw) * 0.5); this.back = T.BALL_RETURN; }
+    if (e === 'ate' && this.dish) { this.dish.gone = 0.001; this.effects.burst('heart', x, h + 0.1, z + 0.2, 4); }
+    if (e === 'fetched') this.effects.burst('star', x, h + 0.1, z + 0.2, 5, 0.35);
+    if (e === 'greeted') this.effects.burst('heart', x, h + 0.1, z + 0.2, 2);
+    this.onEvent(e);
+  }
+  private clearDish(): void { if (!this.dish) return; this.group.remove(this.dish.group); this.dish.group.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } }); this.dish = null; }
+
+  step(dt: number): void {
+    this.pet?.step(dt, this.around); this.ball.step(dt, this.roam);
+    if (this.back > 0) { this.back -= dt; if (this.back <= 0) this.ball.state = this.playing ? 'hand' : 'away'; }
+    if (this.dish?.gone) { this.dish.gone += dt; if (this.dish.gone > 1) this.clearDish(); }
+  }
+  /** `eye` and `hand` are world positions: the player's viewpoint and where a held ball floats. */
+  animate(dt: number, alpha: number, eye: THREE.Vector3, hand: THREE.Vector3): void {
+    this.group.updateMatrixWorld(); this.eye.copy(this.group.worldToLocal(eye)); this.hand.copy(this.group.worldToLocal(hand));
+    const p = this.pet, b = this.ball, m = this.ballMesh; m.visible = b.state !== 'away';
+    if (b.state === 'flying' || b.state === 'resting') m.position.set(b.prev.x + (b.x - b.prev.x) * alpha, b.prev.y + (b.y - b.prev.y) * alpha, b.prev.z + (b.z - b.prev.z) * alpha);
+    if (b.state === 'hand') m.position.lerp(this.hand, 1 - Math.exp(-16 * dt)); m.rotation.set(b.roll, 0, b.roll * 0.3);
+    p?.animate(dt, alpha, b.state === 'flying' || b.state === 'resting' ? m.position : this.eye);
+    if (p && b.state === 'mouth') { p.root.updateMatrixWorld(true); m.position.copy(this.group.worldToLocal(p.mouth.getWorldPosition(this.v))); }
+    const d = this.dish; if (d && p) { const g = d.group, eating = p.brain.mood === 'eat' ? p.brain.moodTime / T.EAT_TIME : 0; g.scale.setScalar(d.gone ? Math.max(0.01, 1 - d.gone * 1.4) : Math.min(1, g.scale.x + dt * 5)); d.food.forEach((f, i) => { f.visible = !d.gone && i >= eating * d.food.length; }); if (eating && Math.random() < dt * 5) this.effects.burst('crumb', d.x, 0.18, d.z, 1, 0.08); }
+    if (p?.brain.mood === 'sleep') { this.zzz -= dt; if (this.zzz < 0) { this.zzz = 1.5; this.effects.burst('zzz', p.pose.x + 0.3, p.height, p.pose.z + 0.1, 1, 0.04); } }
+    this.effects.update(dt);
+  }
+}

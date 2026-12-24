@@ -9,7 +9,7 @@ export function* bakeAll() {
     const r = RECIPES[name](), f = field(r.parts), { eyes, nose, nostril, mouth, blush, brow } = r.face, Z = (x: number, y: number) => surfaceZ(f, Math.abs(x), y);
     r.paints.push({ shape: ell(blush, [.055, .036, .07], '', { mir: true }), col: '#f08a80', soft: .03, a: .5 });
     const m = polygonise(r.parts, r.paints, RES), eyeZ = eyes.z ?? Z(eyes.x, eyes.y) - eyes.r * (eyes.sleepy ? .16 : .3);
-    const bare = [[eyes.x, eyes.y, eyeZ, eyes.r, eyes.r * 1.9], [0, mouth.y, Z(0, mouth.y), mouth.w * .75, mouth.w + .035]];
+    const bare = [[eyes.x, eyes.y, eyeZ, eyes.r * (eyes.sleepy ? 1.25 : 1), eyes.r * (eyes.sleepy ? 2.3 : 1.9)], [0, mouth.y, Z(0, mouth.y), mouth.w * .75, mouth.w + .035]];
     if (nose) bare.push([0, nose.y, Z(0, nose.y), nose.r[0] * .8, nose.r[0] * .8 + .05]);
     if (nostril) bare.push([nostril[0], nostril[1], Z(...nostril), .03, .07]);
     const fur = Array.from({ length: m.pos.length / 3 }, (_, i) => bare.reduce((k, [x, y, z, a, b]) => {

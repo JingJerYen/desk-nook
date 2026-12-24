@@ -16,12 +16,18 @@ function layout(n: number, m: number) {
   let o = 8; const at = (bytes: number) => { const s = o; o = pad4(o + bytes); return s; };
   const r = { pos: at(n * 6), nor: at(n * 3), col: at(n * 3), bone: at(n * 4), weight: at(n * 4), fur: at(n), idx: at(m * 2) }; return { ...r, size: o };
 }
+/** Four bytes per vertex that always add up to 255, so skinning never shrinks a vertex. */
+function quantiseWeights(w: number[]): number[] {
+  const out = w.map((v) => Math.round(v * 255));
+  for (let i = 0; i < out.length; i += 4) out[i] += 255 - (out[i] + out[i + 1] + out[i + 2] + out[i + 3]);
+  return out;
+}
 export function encodePet(m: Mesh, fur: number[]): Uint8Array {
   const n = m.pos.length / 3, L = layout(n, m.idx.length); if (n > 65535) throw new Error('too many vertices for 16-bit indices');
   const b = new ArrayBuffer(L.size); new Uint32Array(b, 0, 2).set([n, m.idx.length]);
   new Int16Array(b, L.pos, n * 3).set(m.pos.map((v) => Math.round(v * Q))); new Int8Array(b, L.nor, n * 3).set(m.nor.map((v) => Math.round(v * 127)));
   new Uint8Array(b, L.col, n * 3).set(m.col.map((v) => Math.round(v * 255))); new Uint8Array(b, L.bone, n * 4).set(m.bone);
-  new Uint8Array(b, L.weight, n * 4).set(m.weight.map((v) => Math.round(v * 255))); new Uint8Array(b, L.fur, n).set(fur.map((v) => Math.round(v * 255))); new Uint16Array(b, L.idx, m.idx.length).set(m.idx);
+  new Uint8Array(b, L.weight, n * 4).set(quantiseWeights(m.weight)); new Uint8Array(b, L.fur, n).set(fur.map((v) => Math.round(v * 255))); new Uint16Array(b, L.idx, m.idx.length).set(m.idx);
   return new Uint8Array(b);
 }
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
