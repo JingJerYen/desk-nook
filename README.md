@@ -2,6 +2,8 @@
 
 把羊毛氈小寵物養在書桌上的網頁遊戲。手機相機對準桌面，牠就站上去，能摸、能餵、能玩丟球；每天的照顧會變成手帳裡的貼紙。企劃見 [DESIGN.md](DESIGN.md)。
 
+**直接玩：<https://jingjeryen.github.io/desk-nook/>**（AR 請用 Android 的 Chrome 打開）
+
 五隻寵物都是原創造型，和任何商業角色無關。
 
 ## 執行
@@ -17,6 +19,8 @@ npm run dev
 `npm run dev` 和 `npm run build` 會先把寵物模型烘焙到 `public/pets/`（約 6 秒）。
 
 AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore。電腦或不支援的手機會改用「不開相機」的虛擬桌面，玩法相同。
+
+推上 `main` 後，GitHub Actions 會自動測試、建置並部署到 GitHub Pages。Pages 的 Source 要選 **GitHub Actions**。
 
 ## 調手感
 
