@@ -25,9 +25,9 @@ export class Pet {
   readonly height: number;
 
   static async load(species: Species, onEvent: (e: PetEvent) => void): Promise<Pet> {
-    const get = async (ext: string) => { const r = await fetch(`./pets/${species}.${ext}`); if (!r.ok) throw new Error(`pet ${species}.${ext}: ${r.status}`); return r; };
-    const [bin, meta] = await Promise.all([get('bin').then((r) => r.arrayBuffer()), get('json').then((r) => r.json() as Promise<PetMeta>)]);
-    return new Pet(species, bin, meta, onEvent);
+    const r = await fetch(`./pets/${species}.json`); if (!r.ok) throw new Error(`pet ${species}: ${r.status}`);
+    const { meta, mesh } = (await r.json()) as { meta: PetMeta; mesh: string };
+    return new Pet(species, Uint8Array.from(atob(mesh), (c) => c.charCodeAt(0)).buffer, meta, onEvent);
   }
 
   private constructor(readonly species: Species, bin: ArrayBuffer, meta: PetMeta, onEvent: (e: PetEvent) => void) {
