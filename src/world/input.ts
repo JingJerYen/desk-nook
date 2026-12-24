@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import type { Stage } from './stage';
 import type { View } from './view';
 
-export interface Hooks { stroke(seconds: number): void; brush(distance: number): void; tapWhilePlacing(): boolean; brushAt(x: number, y: number, down: boolean): void }
-type Grip = 'pet' | 'ball' | 'desk';
+export interface Hooks { stroke(seconds: number): void; brush(distance: number): void; tapWhilePlacing(): boolean; brushAt(x: number, y: number, down: boolean): void; trickDown(x: number, y: number): boolean; trickMove(x: number, y: number): void; trickUp(x: number, y: number): void; toss(side: number, power: number, tap: boolean): boolean; purr(on: boolean): void }
+type Grip = 'pet' | 'ball' | 'desk' | 'trick';
 export class Input {
   brushing = false;
   enabled = true;
@@ -14,7 +14,7 @@ export class Input {
 
   constructor(private layer: HTMLElement, private view: View, private stage: Stage, private hooks: Hooks) {
     layer.addEventListener('pointerdown', (e) => this.down(e)); layer.addEventListener('pointermove', (e) => this.move(e));
-    layer.addEventListener('pointerup', (e) => this.up(e)); layer.addEventListener('pointercancel', () => { this.grip = null; this.hooks.brushAt(0, 0, false); });
+    layer.addEventListener('pointerup', (e) => this.up(e)); layer.addEventListener('pointercancel', () => { if (this.grip === 'trick') this.hooks.trickUp(this.last.x, this.last.y); this.grip = null; this.hooks.brushAt(0, 0, false); this.hooks.purr(false); });
     layer.addEventListener('beforexrselect', (e) => e.preventDefault());
   }
   /** Stage-space ray under a screen point. */
@@ -25,6 +25,7 @@ export class Input {
     if (!this.enabled || this.grip || this.hooks.tapWhilePlacing()) return;
     try { this.layer.setPointerCapture(e.pointerId); } catch { /* some AR overlays refuse capture; gestures still work */ }
     this.id = e.pointerId; this.start = { x: e.clientX, y: e.clientY, t: e.timeStamp }; this.last = { ...this.start }; this.speed = { x: 0, y: 0 };
+    if (this.hooks.trickDown(e.clientX, e.clientY)) { this.grip = 'trick'; return; }
     const pet = this.onPet(e.clientX, e.clientY); this.grip = this.stage.ball.state === 'hand' && (!pet || e.clientY > innerHeight * 0.62) ? 'ball' : pet ? 'pet' : 'desk'; this.lastAt.copy(this.at);
     if (this.brushing) this.hooks.brushAt(e.clientX, e.clientY, true);
   }
@@ -33,17 +34,17 @@ export class Input {
     const dt = Math.max(1, e.timeStamp - this.last.t) / 1000, dx = e.clientX - this.last.x, dy = e.clientY - this.last.y; if (!dx && !dy) return;
     this.speed.x += (dx / dt - this.speed.x) * 0.5; this.speed.y += (dy / dt - this.speed.y) * 0.5; this.last = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     if (this.brushing) this.hooks.brushAt(e.clientX, e.clientY, true);
-    if (this.grip === 'ball') return;
+    if (this.grip === 'trick') { this.hooks.trickMove(e.clientX, e.clientY); return; } if (this.grip === 'ball') return;
     if (this.onPet(e.clientX, e.clientY)) {
       if (this.grip === 'desk') { this.grip = 'pet'; this.lastAt.copy(this.at); }
-      const moved = Math.min(0.5, this.at.distanceTo(this.lastAt)); this.lastAt.copy(this.at); this.stage.pet!.stroke(Math.min(dt, 0.1), dx / 6);
+      const moved = Math.min(0.5, this.at.distanceTo(this.lastAt)); this.lastAt.copy(this.at); if (!this.brushing) this.hooks.purr(true); this.stage.pet!.stroke(Math.min(dt, 0.1), dx / 6);
       if (this.brushing) { this.stage.brush(this.at, moved); this.hooks.brush(moved); } else this.hooks.stroke(Math.min(dt, 0.1));
       this.buzz += moved; if (this.buzz > 0.22) { this.buzz = 0; navigator.vibrate?.(8); }
     }
   }
   private up(e: PointerEvent): void {
-    if (!this.grip || e.pointerId !== this.id) return; const g = this.grip, dx = e.clientX - this.start.x, dy = e.clientY - this.start.y, tap = Math.hypot(dx, dy) < 12; this.grip = null; this.hooks.brushAt(0, 0, false);
-    if (g === 'ball') { if (tap) this.stage.throwBall(0, 1.4); else if (dy < -24) this.stage.throwBall(THREE.MathUtils.clamp(Math.atan2(dx, -dy), -0.9, 0.9), Math.max(-dy / innerHeight / Math.max(0.08, (e.timeStamp - this.start.t) / 1000), -this.speed.y / innerHeight)); return; }
+    if (!this.grip || e.pointerId !== this.id) return; const g = this.grip, dx = e.clientX - this.start.x, dy = e.clientY - this.start.y, tap = Math.hypot(dx, dy) < 12; this.grip = null; this.hooks.brushAt(0, 0, false); this.hooks.purr(false); if (g === 'trick') { this.hooks.trickUp(e.clientX, e.clientY); return; }
+    if (g === 'ball') { if (!tap && dy >= -24) return; const side = tap ? 0 : THREE.MathUtils.clamp(Math.atan2(dx, -dy), -0.9, 0.9), power = tap ? 1.4 : Math.max(-dy / innerHeight / Math.max(0.08, (e.timeStamp - this.start.t) / 1000), -this.speed.y / innerHeight); if (!this.hooks.toss(side, power, tap)) this.stage.throwBall(side, power); return; }
     if (!tap) return; if (g === 'pet') { this.stage.poke(); return; }
     const r = this.aim(e.clientX, e.clientY), k = -r.origin.y / r.direction.y; if (k > 0) this.stage.walkTo(r.origin.x + r.direction.x * k, r.origin.z + r.direction.z * k);
   }

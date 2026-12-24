@@ -18,21 +18,26 @@ import { snapAr, snapCanvas } from './world/photo';
 import { deskSet, nookSet } from './world/props';
 import { Stage } from './world/stage';
 import { View } from './world/view';
+import { clock } from './ui/focus';
+import { Sound } from './audio/sound';
+import { Director } from './tricks/director';
+import { starSticker } from './ui/journal';
 
 type Tab = 'nook' | 'journal' | 'friends';
 const ui = document.querySelector<HTMLElement>('#ui')!, box = (() => { try { return localStorage; } catch { return null; } })();
-const store = new Store(box), view = new View(document.querySelector('#view')!), stage = new Stage(), ar = new ArDesk(view, stage), quality = new Quality();
+const store = new Store(box), view = new View(document.querySelector('#view')!), stage = new Stage(), ar = new ArDesk(view, stage), quality = new Quality(), sound = new Sound(store.sound);
 const canShare = self === top; // a page embedded in another site may neither share nor download, so do not offer it
 const rug = nookSet(); let desk: THREE.Group | null = null; view.scene.add(stage.group, rug);
 let arReady = false, tab: Tab = 'nook', out = false, tool: Tool = 'none', size = 1;
 
-const hud = new Hud({ home: goHome, feed, ball: () => pick('ball'), photo: snap, brush: () => pick('brush'), call: () => stage.call(), size: nextSize, move: () => { pick('none'); stage.reset(); ar.search(); } });
-const nook = nookView(store, { ar: () => void playInAr(), desk: playOnDesk, debug: () => debug.toggle() }), journal = journalView(store, () => (arReady ? void playInAr() : playOnDesk())), friends = friendsView(store, (s) => { store.choose(s); void loadPet(); show('nook'); });
+const hud = new Hud({ home: goHome, feed, ball: () => pick('ball'), photo: snap, brush: () => pick('brush'), call: () => stage.call(), size: nextSize, move: () => { pick('none'); stage.reset(); ar.search(); }, trick: () => { pick('none'); director.begin(); }, stopTrick: () => (store.focus && store.active === 'koala' ? endFocus() : director.stop()) });
+const director = new Director(view, stage, sound, hud, store, () => quality.layers); director.onHome = goHome;
+const nook = nookView(store, { ar: () => void playInAr(), desk: playOnDesk, debug: () => debug.toggle(), quitFocus: endFocus, mute: () => { sound.set(!store.sound); store.sound = !store.sound; } }), journal = journalView(store, () => (arReady ? void playInAr() : playOnDesk())), friends = friendsView(store, (s) => { store.choose(s); void loadPet(); show('nook'); });
 const pet = h('div', { cls: 'touch' });
 const tabs = h('nav', { id: 'tabs', 'aria-label': '主選單' }, ...([['nook', 'home', '小窩'], ['journal', 'journal', '手帳'], ['friends', 'friends', '夥伴']] as const).map(([id, i, text]) => h('button', { type: 'button', 'data-tab': id, onclick: () => show(id) }, icon(i), text, h('i', { cls: 'tab-mark' }))));
-ui.append(pet, nook.el, journal.el, friends.el, tabs, hud.el);
+ui.append(pet, nook.el, journal.el, friends.el, tabs, hud.el, hud.say);
 const debug = new Debug(view, stage, ar, quality, ui);
-const hooks = { stroke: (s: number) => store.stroke(s), brush: (d: number) => store.brush(d), tapWhilePlacing: () => out && ar.phase !== 'off' && ar.phase !== 'placed' && (ar.place() || true), brushAt: (x: number, y: number, on: boolean) => hud.brushAt(x, y, on) };
+const hooks = { stroke: (s: number) => store.stroke(s), brush: (d: number) => store.brush(d), tapWhilePlacing: () => out && ar.phase !== 'off' && ar.phase !== 'placed' && (ar.place() || true), brushAt: (x: number, y: number, on: boolean) => hud.brushAt(x, y, on), trickDown: (x: number, y: number) => director.down(x, y), trickMove: (x: number, y: number) => director.move(x, y), trickUp: (x: number, y: number) => director.up(x, y), toss: (a: number, p: number, tap: boolean) => director.toss(a, p, tap), purr: (on: boolean) => sound.purr(on && store.active === 'cat') };
 const inputs = [new Input(pet, view, stage, hooks), new Input(hud.touch, view, stage, hooks)];
 
 function show(t: Tab): void {
@@ -40,7 +45,13 @@ function show(t: Tab): void {
   for (const b of tabs.children) { if (b.getAttribute('data-tab') === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   if (t === 'nook') nook.refresh(arReady); if (t === 'journal') journal.refresh(store.today); if (t === 'friends') friends.refresh();
 }
-async function loadPet(): Promise<void> { try { await stage.setPet(store.active); stage.pet?.setLayers(quality.layers); } catch (e) { fail('寵物的檔案沒有載下來，請檢查網路後重新整理。', e); } }
+async function loadPet(): Promise<void> { try { director.stop(); await stage.setPet(store.active); stage.pet?.setLayers(quality.layers); if (!out) settleIn(); } catch (e) { fail('寵物的檔案沒有載下來，請檢查網路後重新整理。', e); } }
+/** At home, a koala on focus duty goes straight back to its pencil pot. */
+function settleIn(): void { const on = store.active === 'koala' && !!store.focus && stage.pet?.species === 'koala'; view.nookWidth = on ? T.NOOK_WIDTH_FOCUS : T.NOOK_WIDTH; view.frame('nook'); if (on) director.resumeFocus(); else stage.pet?.place(0, 0, 0); }
+function endFocus(): void {
+  const r = store.endFocus(); if (!r) return; if (r.full) { sound.play('finish'); navigator.vibrate?.([60, 80, 60]); say(`${r.minutes} 分鐘到了，尤加伸了個懶腰`); director.focusDone(); } else { say(r.minutes ? `專心了 ${r.minutes} 分鐘，記進手帳了` : '沒關係，下次再一起'); director.stop(); }
+  setTimeout(() => { if (!out && !director.active) settleIn(); }, r.full ? 1900 : 0); if (!out) nook.refresh(arReady);
+}
 function fail(text: string, e: unknown): void { console.error(e); ui.append(h('div', { id: 'stop', role: 'alert' }, h('h1', {}, '小窩打不開'), h('p', {}, text))); }
 
 function leave(mode: 'desk' | 'ar'): void { out = true; stage.setMode(mode); rug.visible = false; pick('none'); hud.show(store.active, mode === 'ar'); hud.sizeLabel(['小', '中', '大'][size]); document.body.classList.toggle('desk', mode === 'desk'); show(tab); }
@@ -50,7 +61,7 @@ async function playInAr(): Promise<void> {
   try { await ar.start(ui); } catch (e) { console.warn(e); ar.stop(); goHome(); say((e as Error).name === 'NotAllowedError' ? '沒有相機權限，先在這裡玩。要改的話，到瀏覽器的網站設定打開相機。' : '這支手機現在開不了 AR，先不開相機玩。'); playOnDesk(); }
 }
 ar.onPhase = (p) => { if (p === 'off') { goHome(); return; } hud.phase(p); if (p === 'placed') { stage.pet?.anim.land(); navigator.vibrate?.(20); stage.call(); } };
-function goHome(): void { if (ar.phase !== 'off') { ar.stop(); return; } out = false; pick('none'); stage.setMode('nook'); rug.visible = true; if (desk) desk.visible = false; document.body.classList.remove('desk'); view.resize(); view.frame('nook'); view.lightStage(stage.group, 1.3); show('nook'); }
+function goHome(): void { director.stop(); if (ar.phase !== 'off') { ar.stop(); return; } out = false; pick('none'); stage.setMode('nook'); rug.visible = true; if (desk) desk.visible = false; document.body.classList.remove('desk'); view.resize(); settleIn(); view.lightStage(stage.group, 1.3); show('nook'); }
 function say(text: string): void { hud.toast(text); }
 
 function pick(t: Tool): void {
@@ -66,27 +77,31 @@ function snap(): void {
   ar.onFrame = (frame, space) => { const p = snapAr(view, frame, space); if (p) void p.then(showPhoto); else manual(); };
 }
 function showPhoto(blob: Blob | null): void {
-  if (!blob) { say('這張沒拍好，再試一次'); return; } void keepPhoto(store.today, blob); navigator.vibrate?.(15); const url = URL.createObjectURL(blob), close = () => { card.remove(); URL.revokeObjectURL(url); };
+  if (!blob) { say('這張沒拍好，再試一次'); return; } void keepPhoto(store.today, blob); navigator.vibrate?.(15); sound.play('shutter'); const url = URL.createObjectURL(blob), close = () => { card.remove(); URL.revokeObjectURL(url); };
   const card = h('div', { id: 'snap', role: 'dialog', 'aria-label': '剛拍的照片' }, h('div', { cls: 'polaroid' }, h('img', { src: url, alt: `${INFO[store.active].name}在桌上` }), '貼進今天的手帳了'), h('div', { cls: 'choices' }, h('button', { type: 'button', onclick: close }, '繼續玩'), canShare && h('button', { type: 'button', onclick: () => void sharePhoto(blob, `desk-nook-${store.today}`) }, '分享'))); ui.append(card);
 }
 
 stage.onEvent = (e) => { if (e === 'ate') store.feed(); if (e === 'fetched') { store.fetch(); if (store.pet.pep < T.TIRED_BELOW && tool === 'ball') { pick('none'); say(`${INFO[store.active].name}玩累了，讓牠睡一下`); } } };
-store.onSticker = (t) => { const s = STICKER[t]; hud.toast('新貼紙，貼進手帳了', h('span', { cls: 'sticker', style: `--c:${s.col};--r:${s.tilt}deg` }, icon(s.icon, 24, 2.2))); };
+store.onSticker = (t) => { const s = STICKER[t]; sound.play('sticker'); hud.toast('新貼紙，貼進手帳了', h('span', { cls: 'sticker', style: `--c:${s.col};--r:${s.tilt}deg` }, icon(s.icon, 24, 2.2))); };
 store.onChange = () => { if (!out && tab === 'nook') nook.refresh(arReady); };
-quality.onChange = (n) => stage.pet?.setLayers(n);
-setInterval(() => store.tick(), 60_000); addEventListener('visibilitychange', () => store.tick());
+quality.onChange = (n) => { stage.pet?.setLayers(n); (stage.trick as { setLayers?: () => void } | null)?.setLayers?.(); };
+store.onStar = (p) => { sound.play('sticker'); hud.toast('招牌貼紙，貼進手帳了', starSticker(p)); };
+stage.onSound = (n, every, high) => (n === 'voice' ? sound.voice(store.active, high) : sound.play(n, every)); ui.addEventListener('click', (e) => { if ((e.target as Element).closest('button')) sound.play('tap'); });
+setInterval(() => store.tick(), 60_000); let hiddenAt = 0; // coming back early wakes the koala for a moment. A locked screen looks the same as another app, so this is a gentle count and never a penalty
+document.addEventListener('visibilitychange', () => { store.tick(); if (document.hidden) { hiddenAt = Date.now(); return; } const f = store.focus; if (!f) return; if (Date.now() >= f.end) endFocus(); else if (Date.now() - hiddenAt > 3000) { store.peeked(); director.peek(); } });
+setInterval(() => { const f = store.focus; if (!f) return; if (Date.now() >= f.end) endFocus(); else if (out && director.trick) hud.setHint(`${clock(f.end - Date.now())}　噓，小聲一點`); else if (tab === 'nook') nook.tick(); }, 1000);
 view.renderer.domElement.addEventListener('webglcontextlost', () => fail('手機的繪圖資源被收回了，重新整理就會回來。', 'context lost'));
 
 let last = 0, left = 0; const eye = new THREE.Vector3(), hand = new THREE.Vector3(), head = new THREE.Vector3(), ray = new THREE.Ray();
 view.renderer.setAnimationLoop((time: number, frame?: XRFrame) => {
-  const raw = (time - last) / 1000, dt = Math.min(T.MAX_FRAME, Math.max(0, raw)); last = time; if (!out && tab !== 'nook') return;
-  quality.frame(raw); ar.update(frame, dt); for (left += dt; left >= T.STEP; left -= T.STEP) stage.step(T.STEP);
+  const raw = (time - last) / 1000, dt = Math.min(T.MAX_FRAME, Math.max(0, raw)); last = time; if (!out && tab !== 'nook') return; if (!out && store.focus && store.active === 'koala' && raw < 1 / T.FOCUS_FPS) { last = time - raw * 1000; return; }
+  if (out || !store.focus) quality.frame(raw); ar.update(frame, dt); for (left += dt; left >= T.STEP; left -= T.STEP) stage.step(T.STEP);
   if (stage.mode === 'desk' && stage.pet) view.track(stage.pet.pose.x, stage.pet.pose.z, dt);
   eye.setFromMatrixPosition(view.eye.matrixWorld); view.ray(innerWidth / 2, innerHeight * 0.67, ray); ray.at(stage.mode === 'ar' ? T.BALL_HAND_M * (stage.group.scale.x / 0.18) : 3.4, hand);
-  stage.animate(dt, left / T.STEP, eye, hand); const p = stage.pet, calm = p && !p.brain.busy && p.brain.mood !== 'sleep' && tool === 'none';
+  stage.animate(dt, left / T.STEP, eye, hand); const p = stage.pet, calm = p && !p.brain.busy && p.brain.mood !== 'sleep' && tool === 'none' && !director.active;
   if (out && p) { head.set(p.pose.x, p.height + 0.02 + p.pose.y, p.pose.z).applyMatrix4(stage.group.matrixWorld); hud.wish(calm ? wish(store).text : null, view.toScreen(head)); }
   view.renderer.render(view.scene, view.camera); debug.update(dt);
 });
 
 goHome(); void loadPet(); void ArDesk.supported().then((v) => { arReady = v; if (!out && tab === 'nook') nook.refresh(v); });
-Object.assign(window, { nookDebug: { store, stage, view, ar } }); // for the headless checks and for poking around in the console
+Object.assign(window, { nookDebug: { store, stage, view, ar, sound, director, hud } }); // for the headless checks and for poking around in the console

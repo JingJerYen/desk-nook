@@ -3,12 +3,13 @@ import { INFO, type Species } from '../pets/species';
 import type { Phase } from '../world/ar';
 import { h, icon, stitch, type Icon } from './dom';
 export type Tool = 'none' | 'ball' | 'brush';
-export interface HudActions { home(): void; feed(): void; ball(): void; photo(): void; brush(): void; call(): void; size(): void; move(): void }
+export interface HudActions { home(): void; feed(): void; ball(): void; photo(): void; brush(): void; call(): void; size(): void; move(): void; trick(): void; stopTrick(): void }
 
 export class Hud {
   readonly el: HTMLElement; readonly touch = h('div', { cls: 'touch' });
-  private coach = h('p', { cls: 'coach', role: 'status' }); private bubble = h('div', { cls: 'bubble', 'aria-hidden': 'true' }); private hint = h('p', { cls: 'hint' }); private say = h('p', { cls: 'toast', role: 'status' });
+  private coach = h('p', { cls: 'coach', role: 'status' }); private bubble = h('div', { cls: 'bubble', 'aria-hidden': 'true' }); private hint = h('p', { cls: 'hint', role: 'status' }); readonly say = h('p', { cls: 'toast', role: 'status' });
   private tray = h('div', { cls: 'tray', role: 'toolbar', 'aria-label': '和寵物互動' }); private home: HTMLElement; private homeText = h('span'); private size: HTMLElement; private move: HTMLElement; private sizeText = h('small');
+  private star: HTMLElement; private starIcon = h('span'); private starText = h('span'); private stage3 = h('div', { cls: 'tray three', role: 'toolbar', 'aria-label': '招牌互動', hidden: true }); private extra = h('div', { cls: 'extra' }); private side = h('div', { cls: 'panel' }); private thread = h('div', { cls: 'thread', 'aria-hidden': 'true' });
   private ballBtn: HTMLElement; private brushBtn: HTMLElement; private tool = h('div', { cls: 'brush-tool', 'aria-hidden': 'true' }, icon('brush', 40, 2.2)); private sayTimer = 0; private words = '';
 
   constructor(a: HudActions) {
@@ -16,12 +17,23 @@ export class Hud {
     this.home = h('button', { cls: 'pill', type: 'button', onclick: a.home }, icon('back', 22, 2.4), this.homeText);
     this.size = h('button', { cls: 'round', type: 'button', 'aria-label': '調整大小', onclick: a.size }, icon('size', 20, 2.2), this.sizeText); this.move = h('button', { cls: 'round', type: 'button', 'aria-label': '換個位置放', onclick: a.move }, icon('move', 22, 2.2));
     this.ballBtn = key('play', '丟球', a.ball); this.brushBtn = key('brush', '梳毛', a.brush); this.tray.append(stitch(), key('feed', '餵食', a.feed), this.ballBtn, key('photo', '拍照', a.photo, true), this.brushBtn, key('call', '叫牠', a.call));
-    this.el = h('section', { cls: 'hud', 'aria-label': '桌面' }, this.touch, h('div', { cls: 'top' }, this.home, h('span', { cls: 'grow' }), this.move, this.size), this.bubble, this.tool, this.coach, this.say, h('div', { cls: 'bottom' }, this.hint, this.tray));
+    this.star = h('button', { cls: 'star', type: 'button', onclick: a.trick }, stitch(), this.starIcon, this.starText); this.make = key; this.stage3.append(stitch(), key('stop', '結束', a.stopTrick), key('photo', '拍照', a.photo, true), this.extra);
+    this.el = h('section', { cls: 'hud', 'aria-label': '桌面' }, this.touch, h('div', { cls: 'top' }, this.home, h('span', { cls: 'grow' }), this.move, this.size), this.bubble, this.tool, this.thread, this.coach, h('div', { cls: 'bottom' }, this.side, this.hint, this.star, this.tray, this.stage3));
   }
-  show(species: Species, ar: boolean): void { const n = INFO[species].name; this.homeText.textContent = `帶${n}回家`; this.name = n; this.size.hidden = this.move.hidden = !ar; this.useTool('none'); }
-  private name = '';
+  show(species: Species, ar: boolean): void { const n = INFO[species].name; this.homeText.textContent = `帶${n}回家`; this.name = n; this.starIcon.replaceChildren(icon(INFO[species].trick.icon, 24, 2.2)); this.starText.textContent = INFO[species].trick.name; this.size.hidden = this.move.hidden = !ar; this.useTool('none'); }
+  private name = ''; private playing = false; private make: (name: Icon, text: string, on: () => void, big?: boolean) => HTMLElement;
+  /** Swap the everyday buttons for the trick's three, and back. */
+  play(on: boolean, name = this.name): void { this.playing = on; this.name = name; this.tray.hidden = this.star.hidden = on; this.stage3.hidden = !on; this.size.classList.toggle('off', on); this.move.classList.toggle('off', on); this.panel(); this.trickKey(); this.clear(null); if (!on) this.setHint(''); }
+  trickKey(k?: { icon: Icon; text: string; on: () => void }): void { this.extra.replaceChildren(...(k ? [this.make(k.icon, k.text, k.on)] : [])); }
+  /** While pointing at a real thing only the helper panel shows, to keep the camera view open. */
+  marking(on: boolean): void { this.el.classList.toggle('marking', on); }
+  clear(what: 'panel' | 'all' | null): void { this.el.classList.toggle('no-panel', !!what); this.el.classList.toggle('no-tray', what === 'all'); }
+  panel(...nodes: HTMLElement[]): void { this.side.replaceChildren(...nodes); }
+  setHint(text: string): void { if (this.hint.textContent !== text) this.hint.textContent = text; }
+  /** The line your finger is drawing around a mug or along the desk edge. */
+  trace(p: { x: number; y: number }[]): void { this.thread.innerHTML = p.length < 2 ? '' : `<svg width="100%" height="100%"><polyline points="${p.map((q) => `${q.x.toFixed(0)},${q.y.toFixed(0)}`).join(' ')}" fill="none" stroke="#F2B632" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="13 11"/></svg>`; }
   phase(p: Phase): void { this.el.dataset.phase = p; this.coach.textContent = p === 'searching' ? '對準桌面，慢慢左右移動手機' : p === 'ready' ? `點一下，把${this.name}放在這裡` : ''; }
-  useTool(t: Tool): void { for (const [b, k] of [[this.ballBtn, 'ball'], [this.brushBtn, 'brush']] as const) { b.setAttribute('aria-pressed', String(t === k)); b.classList.toggle('on', t === k); } this.hint.textContent = t === 'ball' ? '往上滑，把球丟出去' : t === 'brush' ? `在${this.name}身上來回滑` : ''; }
+  useTool(t: Tool): void { for (const [b, k] of [[this.ballBtn, 'ball'], [this.brushBtn, 'brush']] as const) { b.setAttribute('aria-pressed', String(t === k)); b.classList.toggle('on', t === k); } if (this.playing) return; this.hint.textContent = t === 'ball' ? '往上滑，把球丟出去' : t === 'brush' ? `在${this.name}身上來回滑` : ''; }
   sizeLabel(s: string): void { this.sizeText.textContent = s; }
   toast(text: string, mark?: HTMLElement): void { this.say.replaceChildren(...(mark ? [mark] : []), text); this.say.classList.add('on'); clearTimeout(this.sayTimer); this.sayTimer = window.setTimeout(() => this.say.classList.remove('on'), 2600); }
   /** Leaves the view clear so the player can take a system screenshot. */

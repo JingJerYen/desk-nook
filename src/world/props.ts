@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import { INFO, type Species } from '../pets/species';
 import { feltMesh } from '../pets/fur';
 import { T } from '../tuning';
+import type { Edge } from './marker';
+import { add, mat } from './toys';
 
-const mat = (color: string, roughness = 0.7) => new THREE.MeshStandardMaterial({ color, roughness });
-function add(g: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; }
+/** The front edge of the camera-free desk, where the cat does its work. */
+export const DESK_EDGE: Edge = { x: 0, z: 1.72, nx: 0, nz: 1 };
 
 export function yarnBall(): THREE.Group {
   const g = new THREE.Group(), r = T.BALL_RADIUS; add(g, new THREE.SphereGeometry(r * 0.93, 24, 18), mat('#6f8fd0', 0.95));
@@ -44,7 +46,7 @@ function woodTexture(): THREE.CanvasTexture {
 }
 /** A friendly stand-in desk for playing without the camera. */
 export function deskSet(): THREE.Group {
-  const g = new THREE.Group(), top = add(g, new THREE.BoxGeometry(14, 0.3, 7.4), new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.6 }), 0, -0.15, 0); top.castShadow = false;
+  const g = new THREE.Group(), top = add(g, new THREE.BoxGeometry(14, 0.34, 5.4), new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.6 }), 0, -0.17, DESK_EDGE.z - 2.7); top.castShadow = false;
   const mug = new THREE.Group(), prof = [[0, 0], [0.3, 0], [0.33, 0.03], [0.34, 0.72], [0.31, 0.72], [0.3, 0.1], [0, 0.1]].map(([x, y]) => new THREE.Vector2(x, y));
   add(mug, new THREE.LatheGeometry(prof, 40), mat('#f7f3ea', 0.3)); add(mug, new THREE.CylinderGeometry(0.305, 0.305, 0.02, 36), mat('#6b4026', 0.2), 0, 0.6); add(mug, new THREE.TorusGeometry(0.17, 0.045, 12, 28), mat('#f7f3ea', 0.3), 0.42, 0.38); mug.position.set(1.05, 0, -1.55); mug.rotation.y = -0.5; g.add(mug);
   const book = (w: number, h: number, d: number, c: string, y: number, r: number) => { const b = new THREE.Group(); add(b, new THREE.BoxGeometry(w, h, d), mat(c, 0.7)); add(b, new THREE.BoxGeometry(w - 0.05, h * 0.74, d - 0.02), mat('#fbf4e4', 0.9), 0.05, 0, 0.03); b.position.set(-1.35, y, -1.85); b.rotation.y = r; g.add(b); };

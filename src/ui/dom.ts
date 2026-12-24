@@ -16,6 +16,15 @@ const ICONS = {
   photo: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.600"/>',
   brush: '<path d="M4 9h16v4H4zM6 13v5M10 13v5M14 13v5M18 13v5M12 9V4"/>',
   call: '<path d="M4 10v4h4l6 4.500v-13L8 10H4ZM17.500 9a4.500 4.500 0 0 1 0 6M20 6.500a8 8 0 0 1 0 11"/>',
+  push: '<path d="M3 18h13M16 18v3M4 14c0-3 2-4 5-4h3"/><path d="M12 7.500c1.500 0 2.500 1 2.500 2.500S13.500 12.500 12 12.500"/><path d="M18 5h3.500v5H18zM19.700 13v4M18 15.500l1.700 1.700 1.700-1.700"/>',
+  leap: '<circle cx="12" cy="6" r="3"/><path d="M5 20c2-6 5-8 7-8s5 2 7 8M8 9.500 5.500 7M16 9.500 18.500 7"/>',
+  clock: '<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.700 2M9.500 3h5"/>',
+  bath: '<path d="M4 11h13v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 12.500h1.500a2.500 2.500 0 0 1 0 5H17M8 7.500c0-1.500 1.500-1.500 1.500-3M12.500 7.500c0-1.500 1.500-1.500 1.500-3"/>',
+  bag: '<path d="M6 9c-1.500 3-2 7-1.500 11h15C20 16 19.500 12 18 9l-1.500-5.500h-2L14 8h-4l-.500-4.500h-2zM9 12c-.500 2 .500 3 0 5M13 12c.600 1.500-.600 3 .300 5"/>',
+  mic: '<path d="M12 3.500a2.700 2.700 0 0 1 2.700 2.700v5a2.700 2.700 0 0 1-5.400 0v-5A2.700 2.700 0 0 1 12 3.500ZM6.500 11a5.500 5.500 0 0 0 11 0M12 16.500V20M9 20h6"/>',
+  yuzu: '<circle cx="12" cy="14" r="6.500"/><path d="M12 7.500V5M12 6c1.500-2.500 4-3 6-2-1 2-3 3-6 2Z"/>',
+  check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', stop: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>',
+  sound: '<path d="M4 10v4h4l5 4.500v-13L8 10H4ZM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>', mute: '<path d="M4 10v4h4l5 4.500v-13L8 10H4ZM16.500 9.500l5 5M21.500 9.500l-5 5"/>',
 } as const;
 export type Icon = keyof typeof ICONS;
 export function icon(name: Icon, size = 25, weight = 2): HTMLElement { return h('span', { cls: 'icon', html: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>` }); }

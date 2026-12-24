@@ -1,0 +1,77 @@
+// Runs one signature trick from button to bow: asks for a mug or a desk edge if needed, then hands over the touch.
+import * as THREE from 'three';
+import { Ear } from '../audio/ear';
+import type { Sound } from '../audio/sound';
+import type { Store } from '../core/store';
+import { INFO } from '../pets/species';
+import { T } from '../tuning';
+import { h, icon } from '../ui/dom';
+import type { Hud } from '../ui/hud';
+import { bag, choices, cupPanel } from '../ui/panels';
+import { Marker, type Cup, type Edge } from '../world/marker';
+import { DESK_EDGE } from '../world/props';
+import type { Stage } from '../world/stage';
+import type { View } from '../world/view';
+import { Bath } from './bath';
+import { Herd } from './herd';
+import { Hug, spareCup } from './hug';
+import { Leap } from './leap';
+import { Push } from './push';
+import type { Cast, Trick } from './trick';
+const spareMug = (): Cup => ({ x: 0.1, z: -0.1, r: 0.34, h: 0.6 });
+
+export class Director {
+  trick: Trick | null = null; marker: Marker | null = null; private holding: Trick | Marker | null = null; private minutes = 25;
+  /** Leave the desk but keep the koala's timer running at home. */
+  onHome: () => void = () => {};
+  constructor(private view: View, private stage: Stage, private sound: Sound, private hud: Hud, private store: Store, private layers: () => number) {}
+  get active(): boolean { return !!(this.trick || this.marker); }
+  private aim = (x: number, y: number): THREE.Ray => this.view.ray(x, y, new THREE.Ray()).applyMatrix4(this.stage.group.matrixWorld.clone().invert());
+  private cast(): Cast {
+    const { stage, sound, hud, view, store } = this, v = new THREE.Vector3(), pet = stage.pet!;
+    return { stage, pet, eye: stage.eye, hand: stage.hand, sound: (n, high) => (n === 'voice' ? sound.voice(pet.species, high) : sound.play(n)), hint: (t) => hud.setHint(t), toast: (t) => hud.toast(t), screen: (p) => view.toScreen(stage.group.localToWorld(v.copy(p))), won: (n) => store.trick(n), clear: (w) => hud.clear(w), buzz: (ms) => void navigator.vibrate?.(ms) };
+  }
+
+  begin(): void {
+    const pet = this.stage.pet; if (!pet || this.active) return; const ar = this.stage.mode === 'ar'; this.hud.play(true, INFO[pet.species].name); if (pet.brain.mood === 'sleep') pet.brain.wake();
+    switch (pet.species) {
+      case 'cat': if (ar) this.askEdge(); else this.run(new Push(this.cast(), DESK_EDGE, true)); break;
+      case 'dog': this.run(new Leap(this.cast())); break;
+      case 'guinea': this.playBag(); break;
+      case 'capybara': if (ar) this.askCup('在馬克杯外面畫一圈', '沒有杯子', (c, real) => this.soak(c ?? spareMug(), real)); else this.soak(spareMug(), false); break;
+      case 'koala': this.hud.setHint('要一起專心多久？'); this.hud.panel(choices(T.FOCUS_MINUTES.map((m) => ({ text: `${m} 分鐘`, on: () => { this.minutes = m; this.hud.panel(); if (ar) this.askCup('在筆筒或杯子外面畫一圈', '沒有筆筒', (c, real) => this.hug(c ?? spareCup(), real)); else this.hug(spareCup(), false); } })))); break;
+    }
+  }
+  private run(t: Trick, key?: { icon: 'yuzu' | 'mic' | 'home'; text: string }): void { this.trick = this.stage.trick = t; this.view.low = t.low ?? 0; this.hud.trickKey(key && { ...key, on: () => t.press?.() }); }
+
+  private askEdge(): void { const m = this.mark('edge', '沿著你面前的桌緣畫一條線'); this.hud.panel(choices([{ text: '取消', on: () => this.stop() }])); m.onFound = () => { this.sound.play('pop'); const e = m.edge as Edge; setTimeout(() => { if (this.marker !== m) return; this.unmark(); this.run(new Push(this.cast(), e, false)); }, 700); }; }
+  private askCup(text: string, none: string, go: (c: Cup | null, real: boolean) => void): void {
+    const m = this.mark('cup', text), skip = () => { this.unmark(); go(null, false); }, quit = () => this.stop(), ask = () => { this.hud.setHint(text); this.hud.panel(choices([{ text: '取消', on: quit }, { text: none, on: skip }])); }; ask();
+    m.onFound = () => { this.sound.play('pop'); this.hud.setHint('拖一拖對準杯子，再調整大小'); this.hud.panel(cupPanel(m.cup!, this.stage.group.scale.x, (r, hh) => m.resize(r, hh), quit, () => { m.again(); ask(); }, () => { const c = { ...m.cup! }; this.unmark(); go(c, true); })); };
+  }
+  private mark(kind: 'edge' | 'cup', text: string): Marker { const m = (this.marker = new Marker(kind, this.stage.group, this.aim)); m.onTrace = (p) => this.hud.trace(p); this.hud.setHint(text); this.hud.marking(true);
+    const b = this.stage.pet!.brain, e = this.stage.eye, d = Math.hypot(e.x, e.z) || 1; b.act('stand', { goal: { x: (-e.x / d) * 0.8, z: (-e.z / d) * 0.8, stop: 0.1, speed: 1.2 }, face: e }); return m; // it steps back so you can see what you are pointing at
+  }
+  private unmark(): void { this.marker?.dispose(); this.marker = null; this.hud.marking(false); this.hud.panel(); this.hud.trace([]); }
+
+  private soak(c: Cup, real: boolean): void { this.run(new Bath(this.cast(), c, real), { icon: 'yuzu', text: '放柚子' }); }
+  private hug(c: Cup, real: boolean): void { this.run(new Hug(this.cast(), c, real, () => { if (!this.store.focus) this.store.startFocus(this.minutes); this.hud.trickKey({ icon: 'home', text: '回小窩', on: () => this.onHome() }); this.hud.toast('牠睡著了，手機可以放下了'); })); }
+  /** At home, or after the page was reloaded: the koala is already asleep on its pot. */
+  resumeFocus(): void { if (!this.stage.pet || this.trick) return; this.trick = this.stage.trick = new Hug(this.cast(), { ...spareCup(), x: 0.24, z: 0 }, false, () => {}, true); }
+  peek(): void { if (this.trick instanceof Hug) this.trick.peek(); }
+  focusDone(): void { if (this.trick instanceof Hug) { const t = this.trick; t.finish(); setTimeout(() => { if (this.trick === t) this.stop(); }, 1800); } }
+  private playBag(): void {
+    const ear = new Ear(), t = new Herd(this.cast(), ear, this.layers), sack = bag((d) => { t.rub(d); this.sound.play('rustle', 0.05); }); this.run(t); this.hud.panel(sack); this.sound.onPlay = (s) => ear.cover(s);
+    const listen = () => { if (ear.on) return; this.hud.setHint('正在打開麥克風'); void ear.open().then(() => { if (this.trick !== t) { ear.close(); return; } this.hud.panel(h('p', { cls: 'ear' }, icon('mic', 22, 2.2), '在聽了。聲音只在手機上判斷，不會存也不會傳出去')); this.hud.trickKey(); this.hud.setHint('拿真的塑膠袋，在手機旁邊搓'); }).catch((e) => { console.warn(e); if (this.trick === t) this.hud.setHint(this.stage.mode === 'ar' ? '開相機時問不了權限，先到「不開相機玩」開一次' : '麥克風打不開，搓畫面上的袋子也一樣'); }); };
+    this.hud.trickKey({ icon: 'mic', text: '真的袋子', on: listen });
+  }
+
+  /** Touch goes to whatever is asking for it; false lets ordinary petting and tapping through. */
+  down(x: number, y: number): boolean { if (this.marker) { this.marker.down({ x, y }); this.holding = this.marker; return true; } if (this.trick?.down?.(x, y)) { this.holding = this.trick; return true; } return false; }
+  move(x: number, y: number): void { if (this.holding instanceof Marker) this.holding.move({ x, y }); else this.holding?.move?.(x, y); }
+  up(x: number, y: number): void { if (this.holding instanceof Marker) this.holding.up(); else this.holding?.up?.(x, y); this.holding = null; }
+  /** The dog's game has its own idea of a throw. */
+  toss(side: number, power: number, tap: boolean): boolean { if (!this.trick?.toss) return false; this.trick.toss(side, power, tap); return true; }
+
+  stop(): void { const pet = this.stage.pet; this.unmark(); this.holding = null; this.trick?.dispose(); this.trick = this.stage.trick = null; this.view.low = 0; this.sound.onPlay = () => {}; pet?.brain.release(); this.hud.play(false); }
+}

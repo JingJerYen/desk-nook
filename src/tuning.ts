@@ -59,16 +59,74 @@ export const T = {
   BALL_HAND_M: 0.3, // how far in front of the phone the ball floats
   TIRED_BELOW: 12, // too sleepy to chase under this
 
+  // pointing at real things
+  EDGE_NEAREST: 0.75, // a desk edge is never closer than this to the pet's spot
+  LOOP_SLACK: 0.92, // people circle a little outside the mug
+  CUP_WIDTH_M: 0.08, // a tap instead of a loop means a mug this size
+  CUP_TALL_M: 0.095,
+  CUP_MIN_M: 0.045,
+  CUP_MAX_M: 0.15,
+
+  // cat: pushing things off
+  PUSH_START: 0.72, // how far from the edge the thing starts
+  PUSH_STEP: 0.24, // slide per slap
+  PUSH_GAP: 0.46, // how far behind the thing the cat stands
+  STARE_MIN: 0.7, // it looks you in the eye this long before each slap
+  STARE_MAX: 1.7,
+  FEINT_CHANCE: 0.25, // sometimes the paw goes up and nothing happens
+  TEETER_TIME: 0.45,
+  FALL_GRAVITY: 3.6,
+  FALL_DEPTH: 3.4,
+  CATCH_PX: 74, // how close a finger must come, in screen points
+  CATCHES_TO_WIN: 3,
+
+  // dog: catching high balls
+  LOFT_TIME: 1.15, // seconds a high throw stays up
+  LEAP_TIME: 0.5,
+  LEAP_HEIGHT: 0.62,
+  LEAP_REACH: 0.42, // how far from the landing spot it can still jump for it
+  DASH_SPEED: 2.1,
+  LEAPS_TO_WIN: 3,
+
+  // koala: focus time
+  FOCUS_MINUTES: [5, 15, 25],
+  FOCUS_FPS: 15, // the screen may stay on for 25 minutes, so draw slowly
+
+  // capybara: the bath
+  BATH_FILL: 0.86, // how much of the mug's width the pet fills
+  BATH_SWAY: 0.13, // head sway, growing with every yuzu
+  BATH_SWAY_GROW: 0.03,
+  BATH_SWAY_TIME: 3.1,
+  YUZU_DROP_TIME: 0.55,
+  YUZU_GRIP: 0.082, // how far off centre a yuzu may land and still stay
+  YUZU_TO_WIN: 3,
+
+  // guinea pigs: the bag
+  RUSTLE_PER_UNIT: 0.2, // excitement per screen width of rubbing
+  RUSTLE_MIC_PER_SECOND: 0.3,
+  RUSTLE_FADE: 0.05,
+  EAR_OVER_NOISE: 0.05, // how far above the room's own hiss a crackle must rise
+  EAR_HIGH_SHARE: 0.62, // high sounds against low ones; speech stays under this
+  EAR_FLOOR_MAX: 0.3, // never treat more than this as background
+  EAR_FLICKER: 6,
+  EAR_PATIENCE: 12, // seconds to wait for the permission question
+  PERK_AT: 0.08, // excitement at which the first one looks up
+  HERD_AT: 0.35, // excitement that brings the others
+
   // brush
   BRUSH_FLUFF_EVERY: 0.35, // brushing distance between puffs of loose wool
 
   // camera-free views
   VIEW_FOV: 34,
   NOOK_WIDTH: 1.32, // how many pet heights fit across the screen
+  NOOK_WIDTH_FOCUS: 1.75, // wider when the pencil pot joins it
   NOOK_ABOVE_PX: 128, // room kept for the heading
   NOOK_BELOW_PX: 350, // and for the needs, button and tabs
   DESK_WIDTH: 2.5,
   DESK_FOLLOW: 0.65,
+
+  // sound
+  VOLUME: 0.8,
 
   // fur
   FUR_LENGTH: 0.028,
@@ -83,6 +141,7 @@ export const T = {
   GAIN_BRUSH_PER_UNIT: 7,
   GAIN_FETCH: 14,
   GAIN_STROKE_PER_SECOND: 5,
+  GAIN_TRICK: 5,
   COST_FETCH: 9, // energy spent per fetch
   // care: how fast needs drift, in points per hour
   FULL_LOSS_PER_HOUR: 7,

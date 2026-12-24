@@ -6,9 +6,12 @@ export type Need = 'full' | 'clean' | 'pep' | 'bond';
 export type Task = 'feed' | 'brush' | 'play';
 export const TASKS: Task[] = ['feed', 'brush', 'play'];
 export type PetState = Record<Need, number>;
-export interface Count { feed: number; fetch: number; brush: number; stroke: number }
-export interface Page { done: Partial<Record<Task, Species>>; counts: Partial<Record<Species, Count>> }
-export interface Save { v: 1; active: Species; met: string; at: number; pets: Record<Species, PetState>; pages: Record<string, Page> }
+/** `tricks` and `best` came later, so pages saved before then lack them. */
+export interface Count { feed: number; fetch: number; brush: number; stroke: number; tricks?: number; best?: number }
+/** Focus time runs on the clock, not on frames, so it survives a locked screen or a reload. */
+export interface Focus { start: number; end: number; peeks: number }
+export interface Page { done: Partial<Record<Task, Species>>; counts: Partial<Record<Species, Count>>; stars?: Species[] }
+export interface Save { v: 1; active: Species; met: string; at: number; pets: Record<Species, PetState>; pages: Record<string, Page>; sound?: boolean; focus?: Focus | null }
 const KEY = 'desk-nook';
 const top = (v: number) => Math.min(100, Math.max(0, v));
 
@@ -29,6 +32,8 @@ export class Store {
   onChange: () => void = () => {};
   /** Fires once per task per day, the first time it is done. */
   onSticker: (t: Task) => void = () => {};
+  /** The first time a pet shows its signature trick that day. */
+  onStar: (s: Species) => void = () => {};
   constructor(private box: Pick<Storage, 'getItem' | 'setItem'> | null, private clock: () => Date = () => new Date()) {
     this.data = freshSave(clock());
     try { const raw = JSON.parse(box?.getItem(KEY) ?? 'null') as Save | null; if (raw?.v === 1 && SPECIES.includes(raw.active)) this.data = { ...this.data, ...raw, pets: { ...this.data.pets, ...raw.pets } }; } catch { /* unreadable save: start fresh rather than crash */ }
@@ -49,7 +54,23 @@ export class Store {
   brush(distance: number): void { const c = this.count(); c.brush += distance; this.gain({ clean: distance * T.GAIN_BRUSH_PER_UNIT, bond: distance * 0.3 }, false); if (c.brush >= T.BRUSH_FOR_STICKER) this.finish('brush'); else this.onChange(); }
   stroke(seconds: number): void { const c = this.count(); c.stroke += seconds; this.gain({ bond: (seconds * T.GAIN_STROKE_PER_SECOND) / 5 }, false); }
 
-  private count(): Count { const p = (this.data.pages[this.today] ??= freshPage()); return (p.counts[this.active] ??= { feed: 0, fetch: 0, brush: 0, stroke: 0 }); }
+  /** `score` is whatever that pet counts: catches, yuzu, rounds of hay, minutes. The diary keeps the best; minutes add up. */
+  trick(score: number, who = this.active): void {
+    const c = this.count(who), page = this.data.pages[this.today], stars = (page.stars ??= []), first = !stars.includes(who); c.tricks = (c.tricks ?? 0) + 1; c.best = who === 'koala' ? (c.best ?? 0) + score : Math.max(c.best ?? 0, score);
+    const p = this.data.pets[who]; p.bond = top(p.bond + T.GAIN_TRICK); if (first) stars.push(who); this.save(); if (first) this.onStar(who);
+  }
+  get sound(): boolean { return this.data.sound ?? true; }
+  set sound(on: boolean) { this.data.sound = on; this.save(); }
+  get focus(): Focus | null { return this.data.focus ?? null; }
+  startFocus(minutes: number): void { const start = this.clock().getTime(); this.data.focus = { start, end: start + minutes * 60_000, peeks: 0 }; this.save(); }
+  peeked(): void { if (this.data.focus) { this.data.focus.peeks++; this.save(); } }
+  /** Ends focus time. Whole minutes count even when stopped early; only a full stretch earns the sticker. */
+  endFocus(): { minutes: number; full: boolean } | null {
+    const f = this.data.focus; if (!f) return null; const now = this.clock().getTime(), full = now >= f.end, minutes = Math.floor((Math.min(now, f.end) - f.start) / 60_000); this.data.focus = null;
+    if (full) this.trick(minutes, 'koala'); else { if (minutes) { const c = this.count('koala'); c.best = (c.best ?? 0) + minutes; } this.save(); } return { minutes, full };
+  }
+
+  private count(who = this.active): Count { const p = (this.data.pages[this.today] ??= freshPage()); return (p.counts[who] ??= { feed: 0, fetch: 0, brush: 0, stroke: 0 }); }
   private gain(g: Partial<PetState>, keep = true): void { const p = this.pet; for (const [k, v] of Object.entries(g) as [Need, number][]) p[k] = top(p[k] + v); if (keep) this.save(); }
   private finish(t: Task): void { const p = (this.data.pages[this.today] ??= freshPage()), first = !p.done[t]; p.done[t] ??= this.active; this.save(); if (first) this.onSticker(t); }
   save(): void { try { this.box?.setItem(KEY, JSON.stringify(this.data)); } catch { /* storage full or blocked: keep playing */ } this.onChange(); }
@@ -64,11 +85,14 @@ export function wish(s: Store): { text: string; task: Task | null } {
   if (!done.play) return { text: `${name}想玩球`, task: 'play' };
   return { text: `${name}想待在你旁邊`, task: null };
 }
+const TRICK_LINE: Record<Species, (n: number) => string> = {
+  cat: (n) => `推了 ${n} 次東西下桌，被你接住三次才認輸`, dog: (n) => `跳起來連續接到 ${n} 顆球`, koala: (n) => `抱著筆筒陪你專心 ${n} 分鐘`, capybara: (n) => `泡了熱水澡，頭上疊了 ${n} 顆柚子`, guinea: () => '聽到塑膠袋聲，帶著芝麻和米粒衝過來',
+};
 /** The diary sentence that writes itself from what happened that day. */
 export function diary(page: Page): string[] {
   return SPECIES.flatMap((s) => {
     const c = page.counts[s]; if (!c) return []; const { name, food } = INFO[s], bits: string[] = [];
-    if (c.feed) bits.push(`吃了 ${c.feed} 份${food}`); if (c.fetch) bits.push(`追回 ${c.fetch} 次球`); if (c.brush >= T.BRUSH_FOR_STICKER) bits.push('梳得蓬蓬的'); if (c.stroke > 8) bits.push('被摸到瞇起眼睛');
+    if (c.feed) bits.push(`吃了 ${c.feed} 份${food}`); if (c.fetch) bits.push(`追回 ${c.fetch} 次球`); if (c.brush >= T.BRUSH_FOR_STICKER) bits.push('梳得蓬蓬的'); if (c.stroke > 8) bits.push('被摸到瞇起眼睛'); if (c.best) bits.push(TRICK_LINE[s](c.best));
     return bits.length ? [`${name}${bits.join('，')}。`] : [];
   });
 }

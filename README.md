@@ -1,6 +1,6 @@
 # 桌角小窩
 
-把羊毛氈小寵物養在書桌上的網頁遊戲。手機相機對準桌面，牠就站上去，能摸、能餵、能玩丟球；每天的照顧會變成手帳裡的貼紙。企劃見 [DESIGN.md](DESIGN.md)。
+把羊毛氈小寵物養在書桌上的網頁遊戲。手機相機對準桌面，牠就站上去，能摸、能餵、能玩丟球，每一隻還有自己的招牌互動；每天的照顧會變成手帳裡的貼紙。企劃見 [DESIGN.md](DESIGN.md)。
 
 **直接玩：<https://jingjeryen.github.io/desk-nook/>**（AR 請用 Android 的 Chrome 打開）
 
@@ -39,12 +39,20 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `src/pets/brain.ts` | 寵物決定做什麼 | 沒有畫面，可以單獨測試 |
 | `src/pets/animator.ts`、`rig.ts`、`face.ts` | 動作、骨架、表情 | 決定和表演分開 |
 | `src/pets/fur.ts` | 羊毛氈質感 | 地毯和寵物共用 |
+| `src/pets/poses.ts` | 招牌互動用的肢體動作：盯人、出手、跳接、泡澡、抱著睡 | 加新動作只要加一行 |
+| `src/pets/coat.ts` | 把同一隻寵物染成別的毛色 | 芝麻和米粒不用多下載檔案 |
+| `src/tricks/director.ts` | 招牌互動從按下按鈕到收場的流程 | 五個互動不必各自處理按鈕和麥克風 |
+| `src/tricks/push.ts`、`leap.ts`、`hug.ts`、`bath.ts`、`herd.ts` | 貓、狗、無尾熊、水豚、天竺鼠的互動規則 | 一種玩法一個檔，互不影響 |
+| `src/audio/synth.ts`、`recipes.ts`、`sound.ts` | 即時合成的音效與叫聲、播放和靜音 | 配方可以離線算出來檢查，也沒有素材版權問題 |
+| `src/audio/ear.ts` | 用麥克風分辨塑膠袋聲 | 判斷規則沒有畫面，可以單獨測試 |
+| `src/world/marker.ts` | 圈出真的杯子、畫出真的桌緣 | 只做測量，不管之後拿來玩什麼 |
+| `src/world/toys.ts` | 互動用的道具和隱形遮擋物 | 道具外觀和規則分開 |
 | `src/world/stage.ts` | 桌面上的規則：餵食、丟球、叫牠 | AR 和虛擬桌面共用同一份 |
 | `src/world/ar.ts` | 找桌面、放置、固定位置 | 換掉 AR 技術時只改這裡 |
 | `src/world/input.ts` | 手勢判讀 | 同上，兩種模式共用 |
 | `src/world/photo.ts` | 拍照合成 | AR 相機影像有自己的規則 |
 | `src/core/store.ts` | 狀態、手帳、存檔 | 沒有畫面，可以單獨測試 |
-| `src/ui/` | 小窩、手帳、夥伴、桌面操作列 | 一個畫面一個檔 |
+| `src/ui/` | 小窩、專心計時、手帳、夥伴、桌面操作列 | 一個畫面一個檔 |
 
 ## 檢查
 
@@ -62,4 +70,12 @@ node scripts/check-ar.mjs
 node scripts/check-photo.mjs
 ```
 
-這兩支用假的 AR 手機走完找桌面、放置、餵食、丟球、換大小、拍照和回家，不能代替真機測試。
+```bash
+node scripts/check-tricks.mjs http://localhost:5200/ cat
+```
+
+```bash
+node scripts/check-sound.mjs
+```
+
+前三支用假的 AR 手機走完找桌面、放置、照顧、拍照和招牌互動（最後一個字換成 `dog`、`koala`、`capybara`、`guinea` 測其他四隻），不能代替真機測試。`check-sound.mjs` 不用開網站，它量每個音效的音量、長度和音高。

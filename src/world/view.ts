@@ -10,7 +10,11 @@ export class View {
   readonly camera = new THREE.PerspectiveCamera(T.VIEW_FOV, 1, 0.05, 60);
   readonly sun = new THREE.DirectionalLight('#fff3df', 2.5);
   private framing: Framing = 'nook';
-  private follow = new THREE.Vector2();
+  private follow = new THREE.Vector2(); private sunk = 0;
+  /** How far below the desk top to look, for things that fall off it. */
+  low = 0;
+  /** Pet heights that must fit across the screen at home; more when it shares the rug with something. */
+  nookWidth: number = T.NOOK_WIDTH;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -28,14 +32,14 @@ export class View {
     this.sun.position.set(p.x - 2.2 * s, p.y + 4.2 * s, p.z + 2.4 * s); this.sun.target.position.copy(p);
     c.left = c.bottom = -reach * s; c.right = c.top = reach * s; c.near = 0.5 * s; c.far = 10 * s; c.updateProjectionMatrix(); this.sun.shadow.normalBias = 0.02 * s; this.sun.shadow.bias = -0.0008;
   }
-  frame(f: Framing): void { this.framing = f; this.follow.set(0, 0); this.aim(); }
-  track(x: number, z: number, dt: number): void { this.follow.lerp(new THREE.Vector2(x, z).multiplyScalar(T.DESK_FOLLOW), 1 - Math.exp(-3 * dt)); this.aim(); }
+  frame(f: Framing): void { this.framing = f; this.follow.set(0, 0); this.sunk = 0; this.aim(); }
+  track(x: number, z: number, dt: number): void { this.sunk += (this.low - this.sunk) * (1 - Math.exp(-3 * dt)); this.follow.lerp(new THREE.Vector2(x, z).multiplyScalar(T.DESK_FOLLOW), 1 - Math.exp(-3 * dt)); this.aim(); }
 
   private aim(): void {
     const nook = this.framing === 'nook', c = this.camera, w = Math.min(innerWidth, 560), h = innerHeight, half = Math.tan(THREE.MathUtils.degToRad(T.VIEW_FOV / 2));
     // At home the pet must fit between the heading and the controls, so size it by whichever is tighter: width or height.
-    const px = nook ? Math.min(w / T.NOOK_WIDTH, (h - T.NOOK_BELOW_PX - T.NOOK_ABOVE_PX) / 1.1) : w / T.DESK_WIDTH, tall = h / Math.max(60, px), d = tall / 2 / half, pitch = nook ? 0.24 : 0.5;
-    const ty = nook ? (0.5 - T.NOOK_BELOW_PX / h) * tall : 0.45 - tall * 0.05, tx = nook ? 0 : this.follow.x, tz = nook ? 0 : this.follow.y;
+    const px = nook ? Math.min(w / this.nookWidth, (h - T.NOOK_BELOW_PX - T.NOOK_ABOVE_PX) / 1.1) : w / T.DESK_WIDTH, tall = h / Math.max(60, px), d = tall / 2 / half, pitch = nook ? 0.24 : 0.5;
+    const ty = nook ? (0.5 - T.NOOK_BELOW_PX / h) * tall : 0.45 - tall * 0.05 - this.sunk, tx = nook ? 0 : this.follow.x, tz = nook ? 0 : this.follow.y;
     c.position.set(tx, ty + Math.sin(pitch) * d, tz + Math.cos(pitch) * d); c.lookAt(tx, ty, tz); c.updateMatrixWorld();
   }
   /** The camera the player is really looking through, in or out of AR. */

@@ -16,11 +16,13 @@ export function sprig(): THREE.Group {
   [[0, 0.26, 1.4], [0, 0.2, 0.5], [0, 0.2, 2.6], [0, 0.11, 0.3], [-0.01, 0.1, 2.85]].forEach(([x, y, a], i) => { const w = new THREE.Group(), l = leaf(0.17, i % 2 ? '#79a98a' : '#8fbf9c'); l.rotation.x = 1.2; w.position.set(x, y, 0); w.rotation.z = a; w.add(l); g.add(w); });
   return g;
 }
-export function dress(species: Species, rig: BoneRig): void {
+/** Returns what it carries in its arms, if anything, so a trick can put it aside. */
+export function dress(species: Species, rig: BoneRig): THREE.Object3D | null {
   if (species === 'dog') {
     const ring = mesh(new THREE.TorusGeometry(0.236, 0.026, 10, 40), felt('#2f7fd1')), tag = mesh(new THREE.SphereGeometry(0.042, 18, 14).scale(1, 1, 0.5), felt('#ffcf4a', 0.3));
     ring.rotation.x = Math.PI / 2 - 0.12; rig.attach('body', ring, 0, 0.37, -0.02); rig.attach('body', tag, 0, 0.315, 0.25);
   }
   if (species === 'capybara') rig.attach('head', yuzu(), 0, 0.905, 0.02);
-  if (species === 'koala') { const s = sprig(); s.scale.setScalar(0.82); s.rotation.set(0.1, 0, -0.75); rig.attach('armL', s, -0.03, 0.2, 0.325); }
+  if (species === 'koala') { const s = sprig(); s.scale.setScalar(0.82); s.rotation.set(0.1, 0, -0.75); rig.attach('armL', s, -0.03, 0.2, 0.325); return s; }
+  return null;
 }

@@ -8,8 +8,8 @@ export class Ball {
   onBounce: (speed: number) => void = () => {};
 
   /** Aim for a landing spot and solve the arc, so a throw feels the same from any phone height. */
-  toss(from: { x: number; y: number; z: number }, land: { x: number; z: number }): void {
-    const t = T.THROW_TIME; this.x = from.x; this.y = from.y; this.z = from.z; this.prev = { x: from.x, y: from.y, z: from.z };
+  toss(from: { x: number; y: number; z: number }, land: { x: number; z: number }, time: number = T.THROW_TIME): void {
+    const t = time; this.x = from.x; this.y = from.y; this.z = from.z; this.prev = { x: from.x, y: from.y, z: from.z };
     this.vx = (land.x - from.x) / t; this.vz = (land.z - from.z) / t; this.vy = (T.BALL_RADIUS - from.y + 0.5 * T.BALL_GRAVITY * t * t) / t; this.state = 'flying';
   }
   rest(x: number, z: number): void { this.x = x; this.z = z; this.y = T.BALL_RADIUS; this.vx = this.vy = this.vz = 0; this.prev = { x, y: this.y, z }; this.state = 'resting'; }

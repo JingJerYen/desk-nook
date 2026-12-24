@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { T } from '../tuning';
 import { dress } from './accessories';
 import { Animator } from './animator';
+import { dye, type Coat } from './coat';
 import { Brain, type PetEvent, type Surroundings } from './brain';
 import { Face } from './face';
 import { decodePet, type PetMeta } from './format';
@@ -22,24 +23,31 @@ export class Pet {
   private uniforms = furUniforms();
   private look = new THREE.Vector3();
   private body = new THREE.Group();
+  private rig: BoneRig;
+  readonly held: THREE.Object3D | null;
   readonly height: number;
+  /** 1 is its normal size; the bath shrinks it to fit the mug. */
+  size = 1;
 
-  static async load(species: Species, onEvent: (e: PetEvent) => void): Promise<Pet> {
-    const r = await fetch(`./pets/${species}.json`); if (!r.ok) throw new Error(`pet ${species}: ${r.status}`);
-    const { meta, mesh } = (await r.json()) as { meta: PetMeta; mesh: string };
-    return new Pet(species, Uint8Array.from(atob(mesh), (c) => c.charCodeAt(0)).buffer, meta, onEvent);
+  private static files = new Map<Species, Promise<{ meta: PetMeta; bin: ArrayBuffer }>>();
+  private static file(species: Species): Promise<{ meta: PetMeta; bin: ArrayBuffer }> {
+    const had = Pet.files.get(species); if (had) return had;
+    const got = fetch(`./pets/${species}.json`).then(async (r) => { if (!r.ok) throw new Error(`pet ${species}: ${r.status}`); const { meta, mesh } = (await r.json()) as { meta: PetMeta; mesh: string }; return { meta, bin: Uint8Array.from(atob(mesh), (c) => c.charCodeAt(0)).buffer as ArrayBuffer }; });
+    Pet.files.set(species, got); got.catch(() => Pet.files.delete(species)); return got; // a failed download may be tried again
   }
+  /** `coat` re-dyes the wool, for friends that share a body. */
+  static async load(species: Species, onEvent: (e: PetEvent) => void, coat?: Coat): Promise<Pet> { const { meta, bin } = await Pet.file(species); return new Pet(species, bin, meta, onEvent, coat); }
 
-  private constructor(readonly species: Species, bin: ArrayBuffer, meta: PetMeta, onEvent: (e: PetEvent) => void) {
+  private constructor(readonly species: Species, bin: ArrayBuffer, meta: PetMeta, onEvent: (e: PetEvent) => void, dyed?: Coat) {
     const d = decodePet(bin), geo = new THREE.BufferGeometry(), A = THREE.BufferAttribute;
-    geo.setAttribute('position', new A(d.pos, 3)); geo.setAttribute('normal', new A(d.nor, 3, true)); geo.setAttribute('color', new A(d.col, 3));
+    geo.setAttribute('position', new A(d.pos, 3)); geo.setAttribute('normal', new A(d.nor, 3, true)); geo.setAttribute('color', new A(dyed ? dye(d.col, dyed) : d.col, 3)); this.size = dyed?.size ?? 1;
     geo.setAttribute('skinIndex', new A(d.bone, 4)); geo.setAttribute('skinWeight', new A(d.weight, 4, true)); geo.setAttribute('aFur', new A(d.fur, 1, true)); geo.setIndex(new A(d.idx, 1));
-    const rig = new BoneRig(meta, this.body), skin = new THREE.SkinnedMesh(geo, skinMaterial());
+    const rig = (this.rig = new BoneRig(meta, this.body)), skin = new THREE.SkinnedMesh(geo, skinMaterial());
     this.fur = instanced(geo, T.FUR_LAYERS_MAX);
     const coat = new THREE.SkinnedMesh(this.fur, furMaterial(this.uniforms)), eye = new THREE.Matrix4();
     skin.castShadow = skin.receiveShadow = coat.receiveShadow = true;
     for (const m of [skin, coat]) { m.frustumCulled = false; m.bind(rig.skeleton, eye); this.body.add(m); }
-    const face = new Face(meta, species); rig.attach('head', face.group); dress(species, rig);
+    const face = new Face(meta, species); rig.attach('head', face.group); this.held = dress(species, rig);
     rig.attach('head', this.mouth, 0, meta.mouth.y - 0.06, meta.mouth.z + T.BALL_RADIUS * 0.75);
     this.height = species === 'guinea' ? 0.68 : 1; this.root.add(this.body);
     this.anim = new Animator(rig, face, this.body);
@@ -56,16 +64,18 @@ export class Pet {
   animate(dt: number, alpha: number, watch: THREE.Vector3 | null): void {
     const b = this.brain, a = this.before, q = this.pose, turn = b.yaw - a.yaw;
     q.x = a.x + (b.x - a.x) * alpha; q.y = a.y + (b.y - a.y) * alpha; q.z = a.z + (b.z - a.z) * alpha; q.yaw = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
-    this.root.position.set(q.x, 0, q.z); this.root.rotation.y = q.yaw; this.root.updateMatrix();
+    this.root.position.set(q.x, 0, q.z); this.root.rotation.y = q.yaw; this.root.scale.setScalar(this.size); this.root.updateMatrix();
     const look = watch ? this.look.copy(watch).applyMatrix4(this.root.matrix.clone().invert()).sub(new THREE.Vector3(0, this.height * 0.65, 0)) : null;
-    this.anim.update(dt, b, q.y, look); this.uniforms.uSway.value.copy(this.anim.sway);
+    this.anim.update(dt, b, q.y / this.size, look); this.uniforms.uSway.value.copy(this.anim.sway);
   }
   /** Distance along a stage-space ray to the pet's body, or null when it misses. */
   hit(ray: THREE.Ray): number | null {
     const r = ray.clone().applyMatrix4(this.root.matrix.clone().invert()), s = new THREE.Sphere(), p = new THREE.Vector3(); let best: number | null = null;
-    for (const [y, z, rad] of TOUCH[this.species === 'guinea' ? 'low' : 'tall']) { s.set(new THREE.Vector3(0, y + this.pose.y, z), rad * 1.08); if (r.intersectSphere(s, p)) { const d = p.distanceTo(r.origin); best = best === null ? d : Math.min(best, d); } }
+    for (const [y, z, rad] of TOUCH[this.species === 'guinea' ? 'low' : 'tall']) { s.set(new THREE.Vector3(0, y + this.pose.y / this.size, z), rad * 1.08); if (r.intersectSphere(s, p)) { const d = p.distanceTo(r.origin); best = best === null ? d : Math.min(best, d); } }
     return best;
   }
+  /** Hang something on its head, in rest-pose coordinates. */
+  pin(o: THREE.Object3D, x: number, y: number, z: number): void { this.rig.attach('head', o, x, y, z); }
   /** Put the pet somewhere at once, without the glide from its last position. */
   place(x: number, z: number, yaw: number): void { this.brain.settle(x, z, yaw); this.before = { x, y: 0, z, yaw }; }
   stroke(dt: number, direction: number): void { this.anim.touched = T.TOUCH_GLOW; this.anim.lean += (THREE.MathUtils.clamp(direction, -1, 1) - this.anim.lean) * Math.min(1, dt * 8); this.brain.wake(); }
