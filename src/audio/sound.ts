@@ -6,7 +6,7 @@ import { speaker } from './speaker';
 /** Too low to be mistaken for a bag. Three pigs running would otherwise keep the microphone covered for good. */
 const DULL = new Set(['land', 'bounce', 'thud', 'bubble']);
 export class Sound {
-  private c: AudioContext | null = null; private out: GainNode | null = null; private purrGain: GainNode | null = null; private lastAt: Partial<Record<string, number>> = {}; private lastTake: Partial<Record<string, number>> = {};
+  private c: AudioContext | null = null; private out: GainNode | null = null; private purrs: Record<string, GainNode> = {}; private lastAt: Partial<Record<string, number>> = {}; private lastTake: Partial<Record<string, number>> = {};
   private takes: Record<string, AudioBuffer[]> = {}; readonly ready: Promise<void>;
   /** Tells the microphone to look away for a moment, so the game never hears itself. */
   onPlay: (seconds: number) => void = () => {};
@@ -36,10 +36,10 @@ export class Sound {
     const s = c.createBufferSource(), tune = name === 'sticker' || name === 'finish' || name === 'catch' ? 0 : T.VOICE_WANDER; s.buffer = list[k]; s.playbackRate.value = high * (1 + (Math.random() * 2 - 1) * tune); s.connect(this.out!); s.start(); // melodies stay in tune
     if (!DULL.has(name)) this.onPlay(list[k].duration / s.playbackRate.value + 0.12);
   }
-  /** The purr loops while a finger strokes, fading in and out. */
-  purr(on: boolean): void {
-    const c = this.c, b = this.takes.purr?.[0]; if (!c || c.state !== 'running' || !b) return;
-    if (!this.purrGain) { if (!on) return; const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 0.05; s.loopEnd = b.duration - 0.05; this.purrGain = c.createGain(); this.purrGain.gain.value = 0; s.connect(this.purrGain).connect(this.out!); s.start(); }
-    this.purrGain.gain.setTargetAtTime(on && this.on ? 1 : 0, c.currentTime, on ? 0.12 : 0.25);
+  /** The purr loops while a finger strokes, fading in and out. Cats and guinea pigs each have their own. */
+  purr(on: boolean, s: Species = 'cat'): void {
+    const c = this.c, name = s === 'guinea' ? 'purr-guinea' : 'purr', b = this.takes[name]?.[0]; if (!c || c.state !== 'running') return;
+    if (on && b && !this.purrs[name]) { const n = c.createBufferSource(), g = (this.purrs[name] = c.createGain()); n.buffer = b; n.loop = true; n.loopStart = 0.05; n.loopEnd = b.duration - 0.05; g.gain.value = 0; n.connect(g).connect(this.out!); n.start(); }
+    for (const [k, g] of Object.entries(this.purrs)) g.gain.setTargetAtTime(on && this.on && k === name ? 1 : 0, c.currentTime, on ? 0.12 : 0.25);
   }
 }

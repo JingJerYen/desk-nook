@@ -1,39 +1,49 @@
 // What every sound is made of. A sound has several takes so it never repeats itself; a take is layers of real recordings.
-// Layer: [recording, { from, to (seconds in the recording), rate (speed, or a curve), at, gain, low, high, up, down (fades) }]
+// Layer: [recording, { from, to (seconds in the recording), rate (speed, or a curve), at, gain, low, high, up, down (fades), wrap (seconds blended so it loops) }]
 // `loud` is how strong it is on a phone speaker, in dB. Voices lead, footsteps stay in the background.
 const steel = (semi, at, gain = 1) => ['jingles_STEEL01', { from: 0.575, to: 1.36, rate: 2 ** (semi / 12), at, gain, up: 0.002, down: 0.25 }]; // 0 = middle C
 const pizz = (semi, at, gain = 0.8) => ['jingles_PIZZI06', { rate: 2 ** (semi / 12), at, gain, down: 0.1 }];
 const notes = (...n) => n.flatMap(([s, at, g = 1]) => [steel(s, at, g), pizz(s, at, g * 0.8)]);
 const each = (names, o) => names.map((n) => [[n, o]]);
+const fade = { up: 0.02, down: 0.07 };
 const meow = { from: 0.075, to: 0.68, up: 0.02, down: 0.08, high: 350 };
 
 export const SOUNDS = {
   'voice-cat': { loud: -11, takes: [
+    [['kitten-tiny', { from: 0.05, to: 0.62, rate: [[0, 1.05], [0.4, 1.2], [1, 1.1]], ...fade, high: 350 }]],
+    [['kitten-short', { from: 0.06, to: 0.35, rate: [[0, 1.05], [1, 1.35]], ...fade, high: 350 }]],
+    [['kitten-mew', { from: 0.05, to: 0.6, rate: [[0, 0.95], [0.4, 1.2], [1, 1]], ...fade, high: 350 }]],
     [['cat-1', { ...meow, rate: [[0, 1.05], [0.35, 1.3], [1, 1.05]] }]],
-    [['cat-1', { ...meow, from: 0.1, to: 0.45, rate: [[0, 1.15], [1, 1.5]] }]],
-    [['cat-1', { ...meow, rate: [[0, 1.35], [0.3, 1.2], [1, 1.45]] }]],
-    [['cat-1', { ...meow, from: 0.12, to: 0.36, rate: [[0, 0.95], [1, 1.35]], trill: [27, 0.75] }], ['cat-1', { ...meow, from: 0.3, to: 0.6, at: 0.24, rate: [[0, 1.3], [1, 1.5]] }]],
+    [['cat-1', { ...meow, from: 0.12, to: 0.36, rate: [[0, 0.95], [1, 1.35]], trill: [27, 0.75] }], ['kitten-short', { from: 0.1, to: 0.35, at: 0.22, rate: [[0, 1.3], [1, 1.5]], ...fade, high: 350 }]],
   ] },
   'voice-dog': { loud: -11, takes: [
-    [['dog-3', { rate: 1.7, high: 300 }], ['dog-3', { rate: 1.9, at: 0.21, high: 300 }]],
-    [['dog-5', { rate: [[0, 1.35], [1, 1.6]], high: 300 }]],
-    [['dog-3', { rate: [[0, 1.6], [1, 2.1]], high: 300 }], ['dog-5', { rate: 1.55, at: 0.2, high: 300 }]],
-    [['dog-2', { rate: 2.0, high: 350 }], ['dog-3', { rate: 1.85, at: 0.2, high: 300 }]],
+    [['puppy-yip', { from: 0, to: 0.2, rate: 1.2, high: 300, down: 0.06 }], ['puppy-yip', { from: 0, to: 0.2, rate: 1.35, at: 0.24, high: 300, down: 0.06 }]],
+    [['puppy-whine', { from: 0.02, to: 0.55, rate: [[0, 1.1], [0.4, 1.35], [1, 1.5]], ...fade, high: 300 }]],
+    [['puppy-bark', { from: 0.09, to: 0.26, rate: 1.55, high: 300, down: 0.05 }], ['puppy-bark', { from: 0.6, to: 0.76, rate: 1.7, at: 0.2, high: 300, down: 0.05 }]],
+    [['puppy-pug', { from: 0.12, to: 0.32, rate: 1.2, high: 300, up: 0.01, down: 0.05 }]],
+    [['puppy-hum', { from: 0.5, to: 0.95, rate: [[0, 1.3], [1, 1.6]], ...fade, high: 300 }]],
   ] },
-  'voice-koala': { loud: -12, takes: [
-    [['cat-2', { from: 0, to: 0.75, rate: [[0, 1.5], [0.4, 1.9], [1, 1.5]], low: 5000, up: 0.03, down: 0.12 }]],
-    [['cat-2', { from: 0.05, to: 0.5, rate: [[0, 1.6], [1, 2.2]], low: 5000, up: 0.03, down: 0.08 }]],
+  'voice-koala': { loud: -12, takes: [ // no free recording of a koala exists that is not a growl, so a small hum stands in
+    [['cute-05', { rate: 1.75, ...fade }]],
+    [['cute-09', { rate: 1.65, ...fade }]],
+    [['cute-02', { rate: 1.9, ...fade }]],
+    [['cute-03', { rate: 1.8, from: 0.1, ...fade }]],
   ] },
   'voice-capybara': { loud: -12, takes: [
-    [['frog-3', { from: 0.08, to: 0.4, rate: 1.15, low: 5000, up: 0.02, down: 0.06 }]],
-    [['frog-4', { rate: 1.3, down: 0.03 }], ['frog-4', { rate: 1.45, at: 0.11, down: 0.03 }], ['frog-3', { from: 0.08, to: 0.4, at: 0.24, rate: 1.3, low: 5000, up: 0.02, down: 0.06 }]],
+    [['capybara', { from: 0.14, to: 1.2, rate: 1.7, ...fade }]],
+    [['capybara', { from: 0.68, to: 1.18, rate: [[0, 1.5], [1, 1.8]], ...fade }]],
+    [['cute-08', { rate: 1.4, ...fade }]],
+    [['cute-06', { rate: 1.45, ...fade }]],
   ] },
   'voice-guinea': { loud: -11, takes: [
-    [['cat-1', { from: 0.12, to: 0.5, rate: [[0, 0.8], [0.35, 1.3], [1, 2.6]], high: 500, up: 0.02, down: 0.03 }], ['cat-1', { from: 0.12, to: 0.55, at: 0.32, rate: [[0, 0.85], [0.35, 1.4], [1, 2.8]], high: 500, up: 0.02, down: 0.03 }]],
-    [['cat-1', { from: 0.15, to: 0.42, rate: [[0, 0.9], [1, 2.4]], high: 500, up: 0.02, down: 0.03 }]],
-    [0, 0.19, 0.38].map((at, i) => ['cat-1', { from: 0.15, to: 0.38, at, rate: [[0, 1], [1, 2.3 + i * 0.25]], high: 500, up: 0.015, down: 0.03 }]),
+    [['guinea-wheek', { from: 0.05, to: 0.4, rate: 1.05, ...fade, high: 500 }], ['guinea-wheek', { from: 0.42, to: 0.78, rate: 1.05, at: 0.36, ...fade, high: 500 }]],
+    [['guinea-wheek', { from: 0.8, to: 1.18, rate: 1, ...fade, high: 500 }]],
+    [['guinea-hungry', { from: 0.2, to: 0.5, rate: 0.95, ...fade, high: 500 }]],
+    [['guinea-rise', { from: 0.12, to: 0.56, rate: 1.1, ...fade, high: 500 }]],
+    [['guinea-rise', { from: 1.44, to: 1.74, rate: 1.05, ...fade, high: 500 }], ['guinea-wheek', { from: 0.8, to: 1.18, at: 0.28, rate: 1.1, ...fade, high: 500 }]],
   ] },
-  purr: { loud: -20, takes: [[['purr', { beat: 25, secs: 2.8, high: 260, low: 2600, up: 0.05, down: 0.05 }]]] },
+  purr: { loud: -19, takes: [[['cat-purr', { from: 0.5, to: 6, rate: 1.1, high: 200, up: 0, down: 0, wrap: 0.5 }]]] },
+  'purr-guinea': { loud: -19, takes: [[['guinea-purr', { from: 0.12, to: 1.32, rate: 1.05, high: 200, up: 0, down: 0, wrap: 0.12 }]]] },
   tap: { loud: -21, takes: each(['pop-small-in', 'pop-small-out'], { rate: 1.1 }) },
   land: { loud: -29, takes: ['000', '001', '002', '003'].map((n) => [[`footstep_carpet_${n}`, { rate: 1.6, low: 2200 }], ['pop-medium-bubble', { rate: 0.8, gain: 0.35, low: 2500 }]]) },
   pop: { loud: -16, takes: [...each(['squish-4', 'squish-5', 'squish-1'], { rate: 1.35, gain: 1 }), [['pop-2', { rate: 1.3 }]]] },
@@ -41,7 +51,7 @@ export const SOUNDS = {
   brush: { loud: -27, takes: each(['cloth1', 'cloth2', 'cloth3', 'cloth4'], { rate: 1.25, up: 0.05, down: 0.12, low: 7000 }) },
   whoosh: { loud: -19, takes: each(['swipe-medium-firm', 'swipe-fast-firm'], { rate: [[0, 0.9], [1, 1.35]] }) },
   bounce: { loud: -20, takes: [[['pop-4', { rate: 1.1 }]], [['pop-2', { rate: 0.95, down: 0.08 }]], [['pop-5', { rate: 1.15 }]]] },
-  squeak: { loud: -15, takes: [[['squish-3', { from: 0.1, rate: 1.7 }], ['squish-3', { from: 0.1, at: 0.16, rate: 2 }]], [['squish-4', { from: 0.08, rate: 1.9 }], ['squish-5', { from: 0.08, at: 0.14, rate: 2.2 }]]] },
+  squeak: { loud: -16, takes: [[['toy-squeak', { from: 0, to: 0.3, rate: 1.1, ...fade }]], [['toy-squeak', { from: 0.4, to: 0.7, rate: 1.25, ...fade }], ['toy-squeak', { from: 0.84, to: 1.12, rate: 1.35, at: 0.2, ...fade }]]] },
   scrape: { loud: -20, takes: [[['foley-wood-slide', { from: 0, to: 0.35, rate: 1.1, down: 0.08 }]], [['foley-wood-slide', { from: 0.2, to: 0.55, rate: 1.2, up: 0.03, down: 0.08 }]]] },
   fall: { loud: -17, takes: [[['whistle', { hz: [[0, 1750], [1, 620]], secs: 0.95, up: 0.04, down: 0.15 }]]] },
   thud: { loud: -19, takes: [[['impactSoft_medium_000', { rate: 1.3 }], ['impactWood_light_000', { rate: 1.1, gain: 0.7 }], ['pop-5', { gain: 0.4 }]]] },

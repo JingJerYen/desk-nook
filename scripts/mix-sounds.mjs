@@ -5,13 +5,11 @@ import { RATE, curve, filter, loudness, mp3, read, soften, speed } from '../soun
 import { SOUNDS } from '../sounds/mix.mjs';
 const raw = {}, out = {}, wavs = process.argv[2], clip = (n) => (raw[n] ??= read(`sounds/raw/${n}.mp3`)); let bad = 0; if (wavs) mkdirSync(wavs, { recursive: true });
 function whistle({ hz, secs }) { let a = 0; return Float32Array.from({ length: secs * RATE }, (_, i) => { const u = i / (secs * RATE); a += (2 * Math.PI * curve(hz, u) * (1 + 0.012 * Math.sin(i / RATE * 40))) / RATE; return Math.sin(a) + 0.12 * Math.sin(2 * a) + 0.04 * (Math.random() * 2 - 1); }); }
-/** A cat's throat flutters about 25 times a second, a little stronger breathing out than in. Silent at both ends, so it loops cleanly. */
-function purr({ beat, secs }) { let l = 0, a = 0; return Float32Array.from({ length: secs * RATE }, (_, i) => { const t = i / RATE, half = t < secs / 2, u = (t % (secs / 2)) / (secs / 2); a += (beat * (half ? 1 : 0.9)) / RATE; const p = a % 1; l += (Math.random() * 2 - 1 - l) * 0.25; return (l + 0.5 * Math.sin(2 * Math.PI * 430 * p * 0.04) * Math.exp(-p * 9)) * Math.exp(-p * 5) * Math.sin(Math.PI * u) ** 0.5 * (half ? 1 : 0.7); }); }
-const MADE = { whistle, purr };
 function layer([name, o]) {
-  let x = MADE[name] ? MADE[name](o) : speed(clip(name).slice((o.from ?? 0) * RATE, o.to ? o.to * RATE : undefined), o.rate ?? 1);
+  let x = name === 'whistle' ? whistle(o) : speed(clip(name).slice((o.from ?? 0) * RATE, o.to ? o.to * RATE : undefined), o.rate ?? 1);
+  if (o.wrap) { const n = Math.round(o.wrap * RATE), len = x.length - n, y = new Float32Array(len + Math.round(0.1 * RATE)), src = x; for (let i = 0; i < y.length; i++) { const k = i % len, u = Math.min(1, k / n); y[i] = u < 1 ? src[k] * Math.sqrt(u) + src[len + k] * Math.sqrt(1 - u) : src[k]; } x = y; } // repeats itself, with 0.1 s to spare for where the player jumps back
   if (o.low) x = filter(x, 'low', o.low); if (o.high) x = filter(x, 'high', o.high); let top = 0; for (const v of x) top = Math.max(top, Math.abs(v));
-  const up = (o.up ?? 0.002) * RATE, down = (o.down ?? 0.02) * RATE; return { at: Math.round((o.at ?? 0) * RATE), x: x.map((v, i) => (v / top) * (o.gain ?? 1) * Math.min(1, i / up, (x.length - i) / down) * (o.trill ? 1 - o.trill[1] * (0.5 + 0.5 * Math.cos((2 * Math.PI * o.trill[0] * i) / RATE)) : 1)) };
+  const up = Math.max(1, (o.up ?? 0.002) * RATE), down = Math.max(1, (o.down ?? 0.02) * RATE); return { at: Math.round((o.at ?? 0) * RATE), x: x.map((v, i) => (v / top) * (o.gain ?? 1) * Math.min(1, i / up, (x.length - i) / down) * (o.trill ? 1 - o.trill[1] * (0.5 + 0.5 * Math.cos((2 * Math.PI * o.trill[0] * i) / RATE)) : 1)) };
 }
 for (const [name, { loud, takes }] of Object.entries(SOUNDS)) out[name] = takes.map((t, k) => {
   const ls = t.map(layer), mix = new Float32Array(Math.max(...ls.map((l) => l.at + l.x.length))); for (const l of ls) l.x.forEach((v, i) => (mix[l.at + i] += v));
