@@ -1,0 +1,14 @@
+import { readFileSync } from 'fs';
+const S = Object.fromEntries(JSON.parse(readFileSync('shots.json')).map((s) => [s.id, s]));
+const mugOcc = (p) => `{type:'cyl',r:.5,h:1.1,open:true,pos:[${p[0]},.55,${p[2]}]}`;
+const paws = (x, y, z, rot = 0) => `{noAO:true,pos:[${x},${y},${z}],rot:[0,${rot},0],make:(st)=>{const g=new lib.THREE.Group();for(const s of [1,-1]){const m=lib.part(st,lib.sph(.08,1,.74,1.15),'#8a5c3c');m.position.set(s*.2,0,.455);g.add(m);}return g;}}`;
+const water = (x, y, z) => `const w=new T.THREE.Mesh(new T.THREE.CircleGeometry(.44,48),new T.THREE.MeshBasicMaterial({color:'#dff6f2',transparent:true,opacity:.55}));w.rotation.x=-Math.PI/2;w.position.set(${x},${y},${z});S.add(w);`;
+const J = [];
+for (const st of ['felt', 'vinyl', 'sticker']) J.push({ out: `out/hero-${st}.png`, src: `{style:'${st}',w:780,h:1688,cam:${JSON.stringify(S.hero.cam)},shadow:.42,pets:[{name:'cat',pos:[-.28,0,1.05],rot:[0,.1,0],scale:1.12,res:130,ao:.86},{name:'capybara',pos:[.98,.66,-.35],rot:[-.12,-.22,0],scale:1.12,noAO:true},${paws(.98, 1.12, -.35, -.22)},{name:'guinea',pos:[-.78,.745,-1.0],rot:[-.05,.3,0],scale:.98,noAO:true}],occluders:[${mugOcc([.98, 0, -.35])},{type:'box',size:[1.62,.74,1.28],pos:[-.95,.37,-1.15],rot:[0,.12,0]}],extra:(S,T)=>{const p=new T.THREE.Mesh(new T.THREE.PlaneGeometry(1.3,1.0),new T.THREE.ShadowMaterial({opacity:.45,color:'#081420'}));p.rotation.set(-Math.PI/2,0,.26);p.position.set(-.95,.747,-1.15);p.receiveShadow=true;S.add(p);}}` });
+const F = process.env.ST || 'felt', c = (id) => JSON.stringify(S[id].cam), K = (id, body) => J.push({ out: `out/i-${id}-${F}.png`, src: `{style:'${F}',w:760,h:760,cam:${c(id)},shadow:.42,${body}}` });
+K('cat', `pets:[{name:'cat',pose:'push',pos:[-.27,0,.1],rot:[0,.2,0],scale:1.08,ao:.86}],occluders:[${mugOcc([.72, 0, 0])}]`);
+K('dog', `pets:[{name:'dog',eyes:'happy',pos:[-.15,0,.0],rot:[0,.12,0],scale:1.02,ao:.86},{pos:[.62,.16,.75],ao:.42,make:(st)=>{const g=lib.part(st,lib.sph(.16),'#e8503f',{rough:.6});g.add(lib.part(st,new lib.THREE.TorusGeometry(.161,.014,10,60),'#fff3df',{noWhite:true,ink:.004}));g.rotation.x=.6;return g;}}]`);
+K('koala', `pets:[{name:'koala',pose:'hug',eyes:'closed',noLeaf:true,pos:[-.05,0,-.36],rot:[0,1.0,0],scale:1.02,ao:.9}],occluders:[{type:'cyl',r:.31,h:1,pos:[.52,.5,0]}]`);
+K('capybara', `pets:[{name:'capybara',eyes:'closed',pos:[0,.66,0],rot:[-.1,-.1,0],scale:1.12,noAO:true},${paws(0, 1.12, 0, -.1)}],occluders:[${mugOcc([0, 0, 0])}]`);
+K('guinea', `pets:[{name:'guinea',pos:[-.62,0,.62],rot:[0,-.55,0],scale:.86},{name:'guinea',coat:['#e2a45e','#fff4e2','#b8742f'],pos:[.1,0,.12],rot:[0,-.75,0],scale:.8},{name:'guinea',eyes:'happy',coat:['#fff7ea','#6b5148','#6b5148'],pos:[.78,.3,-.36],rot:[-.22,-.6,.12],scale:.8,ao:.7}]`);
+export default J;

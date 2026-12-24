@@ -1,0 +1,13 @@
+const J = [];
+for (const st of ['felt', 'vinyl', 'sticker']) J.push({ out: `out/group-${st}.png`, src: `{style:'${st}',w:1640,h:1000,cam:{pos:[0,1.9,7.2],target:[-.08,.5,0],fov:15.6},shadow:.3,pets:[
+{name:'cat',pos:[-1.24,0,-.5],rot:[0,.22,0],scale:1.04},{name:'koala',pos:[-.12,0,-.75],scale:1.06,rot:[0,.02,0]},{name:'dog',pos:[1.0,0,-.5],rot:[0,-.2,0],scale:1.02},
+{name:'capybara',pos:[-.55,0,.42],rot:[0,.12,0],scale:.86},{name:'guinea',pos:[.4,0,.5],rot:[0,-.3,0],scale:.84}]}` });
+J.push({ out: 'out/home-felt.png', src: `{style:'felt',w:780,h:900,cam:{pos:[0,1.75,5.6],target:[0,.48,0],fov:20},shadow:.25,ground:.075,pets:[
+{noAO:true,pos:[0,0,0],make:()=>{const g=new lib.THREE.Group();g.add(lib.plush('#e9b13c',lib.ell([0,0,0],[.8,.07,.62]),.035));return g;}},{name:'koala',pos:[0,.05,0],scale:1.12,ao:.8}]}` });
+J.push({ out: 'out/home-vinyl.png', src: `{style:'vinyl',w:780,h:900,cam:{pos:[0,1.5,6.4],target:[0,.68,0],fov:16.6},shadow:.25,pets:[{name:'dog',eyes:'happy',pos:[0,.34,0],scale:1,noAO:true,noCollar:false},
+{ao:1.3,pos:[0,.62,0],make:(st)=>{const T=lib.THREE,g=new T.Group();const pts=[];for(let i=0;i<=30;i++){const a=-Math.PI/2+i/30*Math.PI/2;pts.push(new T.Vector2(Math.cos(a)*.62,Math.sin(a)*.62));}pts.push(new T.Vector2(.65,.0),new T.Vector2(.65,.05),new T.Vector2(.6,.05),new T.Vector2(.59,.0));for(let i=30;i>=0;i--){const a=-Math.PI/2+i/30*Math.PI/2;pts.push(new T.Vector2(Math.cos(a)*.58,Math.sin(a)*.58));}const m=lib.part(st,new T.LatheGeometry(pts,72),'#f2493d',{rough:.25});m.children[0].material.side=T.DoubleSide;g.add(m);
+const d=new T.Mesh(new T.SphereGeometry(.63,64,32,0,6.2832,0,1.5708),new T.MeshPhysicalMaterial({color:'#ffffff',transparent:true,opacity:.13,roughness:.04,clearcoat:1,envMapIntensity:2.2,side:T.FrontSide,depthWrite:false}));d.position.y=.05;d.renderOrder=5;g.add(d);
+const e=new T.Mesh(new T.TorusGeometry(.63,.012,10,80),new T.MeshPhysicalMaterial({color:'#fff',transparent:true,opacity:.55}));e.rotation.x=Math.PI/2;e.position.y=.06;e.renderOrder=6;g.add(e);return g;}}]}` });
+J.push({ out: 'out/home-sticker.png', src: `{style:'sticker',w:780,h:620,cam:{pos:[0,1.4,6.4],target:[0,.4,0],fov:13.2},shadow:0,pets:[{name:'guinea',noAO:true,pos:[-.42,0,0],rot:[0,.35,0],scale:1.05},{name:'guinea',noAO:true,eyes:'happy',coat:['#e2a45e','#fff4e2','#a8672a'],pos:[.42,0,-.05],rot:[0,-.4,0],scale:1}]}` });
+for (const [n, p] of [['cat', "{name:'cat',pos:[0,0,0]}"], ['dog', "{name:'dog',pos:[0,0,0]}"], ['koala', "{name:'koala',pos:[0,0,0]}"], ['capybara', "{name:'capybara',pos:[0,0,0]}"]]) J.push({ out: `out/chip-${n}-sticker.png`, src: `{style:'sticker',w:300,h:300,cam:{pos:[0,1.2,6.4],target:[0,.53,0],fov:11.2},shadow:0,pets:[${p.replace('}', ',noAO:true,res:80}')}]}` });
+export default J;
