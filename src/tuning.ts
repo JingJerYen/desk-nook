@@ -127,7 +127,7 @@ export const T = {
   NOOK_WIDTH_FOCUS: 1.75, // wider when the pencil pot joins it
   NOOK_ABOVE_PX: 128, // room kept for the heading
   NOOK_BELOW_PX: 350, // and for the needs, button and tabs
-  DRESS_BELOW_PX: 408, // room for the dressing screen's drawer
+  DRESS_ABOVE_PX: 106, // the dressing screen has a shorter heading, but hats need room
   MAT_WIDTH: 1.3, // the felting mat
   MAT_PITCH: 0.66, // radians looking down
   MAT_MIDDLE: 0.6, // height that sits in the middle of the screen; higher moves the mat down

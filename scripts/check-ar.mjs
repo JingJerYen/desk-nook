@@ -17,5 +17,5 @@ await p.evaluate(() => window.fakePhone.pose(0.5, 1.2, 0.1, -0.75, 0.9)); await 
 await p.click('[aria-label=調整大小]'); assert.equal((await state()).scale, 0.28); ok('size button');
 await p.click('.key.big'); await p.waitForTimeout(500); assert.ok(await p.isVisible('.toast.on')); ok('photo without camera access explains the screenshot route');
 await p.click('[aria-label=換個位置放]'); await p.waitForFunction(() => window.nookDebug.ar.phase !== 'placed'); assert.equal((await state()).shown, false); ok('can pick another spot');
-await p.click('.pill'); await phase('off'); s = await state(); assert.equal(s.mode, 'nook'); assert.equal(s.scale, 1); assert.ok(await p.isVisible('.cta')); ok('goes home cleanly');
+await p.click('.pill:visible'); await phase('off'); s = await state(); assert.equal(s.mode, 'nook'); assert.equal(s.scale, 1); assert.ok(await p.isVisible('.cta')); ok('goes home cleanly');
 assert.deepEqual(errors, []); ok('no page errors'); await b.close();

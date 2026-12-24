@@ -9,6 +9,6 @@ export function findSpots(piece: THREE.Object3D, view: THREE.Vector3, want: numb
   });
   if (!all.length) return []; const flat = (s: SpotOn) => s.at.clone().projectOnPlane(dir), seen = all.map(flat), mid = seen.reduce((a, b) => a.add(b), new THREE.Vector3()).divideScalar(seen.length);
   let next = 0; seen.forEach((s, i) => { if (s.distanceTo(mid) < seen[next].distanceTo(mid)) next = i; }); const got = [next], far = seen.map((s) => s.distanceTo(seen[next])); // start in the middle, then always take the point farthest from those chosen
-  while (got.length < want) { next = far.indexOf(Math.max(...far)); if (far[next] < 0.09) break; got.push(next); seen.forEach((s, i) => { far[i] = Math.min(far[i], s.distanceTo(seen[next])); }); }
+  while (got.length < want) { next = far.indexOf(Math.max(...far)); if (far[next] < (got.length < 6 ? 0.07 : 0.15)) break; /* roomy enough for a fingertip, unless the piece is tiny */ got.push(next); seen.forEach((s, i) => { far[i] = Math.min(far[i], s.distanceTo(seen[next])); }); }
   return got.map((i) => { const s = all[i]; for (let k = 0; k < all.length; k++) if (seen[k].distanceTo(seen[i]) < 0.02 && all[k].at.dot(dir) > s.at.dot(dir)) s.at.copy(all[k].at); return s; });
 }

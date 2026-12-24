@@ -16,7 +16,7 @@ export class View {
   /** Pet heights that must fit across the screen at home; more when it shares the rug with something. */
   nookWidth: number = T.NOOK_WIDTH;
   /** Screen points taken by controls below the pet at home. The dressing screen needs more than the nook. */
-  nookBelow: number = T.NOOK_BELOW_PX;
+  nookBelow: number = T.NOOK_BELOW_PX; nookAbove: number = T.NOOK_ABOVE_PX;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -41,7 +41,7 @@ export class View {
     const nook = this.framing === 'nook', c = this.camera, w = Math.min(innerWidth, 560), h = innerHeight, half = Math.tan(THREE.MathUtils.degToRad(T.VIEW_FOV / 2));
     if (this.framing === 'mat') { const px = Math.min(w / T.MAT_WIDTH, (h - T.MAT_BELOW_PX) / 1.75), d = h / px / 2 / half, a = T.MAT_PITCH, y = T.MAT_MIDDLE; c.position.set(0, y + Math.sin(a) * d, Math.cos(a) * d); c.lookAt(0, y, 0); c.updateMatrixWorld(); return; }
     // At home the pet must fit between the heading and the controls, so size it by whichever is tighter: width or height.
-    const px = nook ? Math.min(w / this.nookWidth, (h - this.nookBelow - T.NOOK_ABOVE_PX) / 1.1) : w / T.DESK_WIDTH, tall = h / Math.max(60, px), d = tall / 2 / half, pitch = nook ? 0.24 : 0.5;
+    const px = nook ? Math.min(w / this.nookWidth, (h - this.nookBelow - this.nookAbove) / 1.1) : w / T.DESK_WIDTH, tall = h / Math.max(60, px), d = tall / 2 / half, pitch = nook ? 0.24 : 0.5;
     const ty = nook ? (0.5 - this.nookBelow / h) * tall : 0.45 - tall * 0.05 - this.sunk, tx = nook ? 0 : this.follow.x, tz = nook ? 0 : this.follow.y;
     c.position.set(tx, ty + Math.sin(pitch) * d, tz + Math.cos(pitch) * d); c.lookAt(tx, ty, tz); c.updateMatrixWorld();
   }

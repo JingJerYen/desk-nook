@@ -6,9 +6,9 @@ import { h, icon, stitch } from './dom';
 import { woolBall } from './wool';
 export const stars = (n: number): HTMLElement => h('span', { cls: 'stars3', role: 'img', 'aria-label': `${n} 顆星` }, ...[1, 2, 3].map((k) => h('i', { cls: k <= n ? 'on' : '' }, icon('star', 18, 1.6))));
 const picture = (id: PieceId): HTMLElement => h('img', { src: `./pieces/${id}.webp`, alt: '', width: 64, height: 64, draggable: 'false' });
-export function craftView(store: Store, go: { make: (id: PieceId) => void; look: (id: PieceId | null) => void }): { el: HTMLElement; refresh: () => void; pick: (id: PieceId | null) => void } {
+export function craftView(store: Store, go: { make: (id: PieceId) => void; look: (id: PieceId | null) => void }): { el: HTMLElement; refresh: () => void; pick: (id: PieceId | null) => void; readonly height: number } {
   const b = store.basket, title = h('h1'), wool = h('div', { cls: 'wools' }), rack = h('div', { cls: 'rack' }), card = h('div', { cls: 'card' }); let picked: PieceId | null = null;
-  const el = h('section', { cls: 'craft', 'aria-label': '配件' }, h('header', {}, title), h('div', { cls: 'grow' }), h('div', { cls: 'drawer' }, wool, rack, card));
+  const el = h('section', { cls: 'craft', 'aria-label': '配件' }, h('header', {}, title), h('div', { cls: 'grow' }), h('div', { cls: 'drawer' }, wool, rack, card)); // the drawer covers the lower part of the screen; the pet is framed above it
   const pick = (id: PieceId | null) => { picked = id; go.look(id && b.isOpen(id) && !b.wears(id) ? id : null); refresh(); };
   /** Tells where the missing wool comes from, since nothing else on this screen does. */
   const missing = (list: [Species, number][]): string => list.map(([s, n]) => { const left = b.leftToday(s); return `還差 ${n} 顆${WOOL[s].name}：${left > 0 ? `帶${INFO[s].name}上桌梳毛、${INFO[s].trick.name}` : `${INFO[s].name}今天的毛給完了，明天再來`}`; }).join('。');
@@ -25,5 +25,5 @@ export function craftView(store: Store, go: { make: (id: PieceId) => void; look:
     title.textContent = `幫${INFO[store.active].name}打扮`; wool.replaceChildren(...SPECIES.map((s) => h('span', { role: 'img', 'aria-label': `${WOOL[s].name}毛球 ${b.wool(s)} 顆` }, woolBall(s, 30), String(b.wool(s)))));
     const at = rack.scrollLeft; rack.replaceChildren(...PIECES.map((id) => { const open = b.isOpen(id), n = b.stars(id); return h('button', { type: 'button', cls: `piece${open ? '' : ' shut'}${n ? ' made' : ''}${b.wears(id) ? ' worn' : ''}`, 'aria-pressed': String(id === picked), 'aria-label': open ? `${PIECE[id].name}${n ? `，${n} 顆星` : '，還沒做'}` : '還沒打開的紙型', onclick: () => pick(id === picked ? null : id) }, picture(id), n ? stars(n) : null, b.wears(id) ? h('b', {}, icon('check', 14, 3.4)) : null); })); rack.scrollLeft = at; card.replaceChildren(...detail());
   }
-  return { el, refresh, pick };
+  return { el, refresh, pick, get height() { return (el.lastElementChild as HTMLElement).offsetHeight; } };
 }

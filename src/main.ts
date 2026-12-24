@@ -50,9 +50,9 @@ const hooks = { stroke: (s: number) => store.stroke(s), brush: (d: number) => st
 const inputs = [new Input(pet, view, stage, hooks), new Input(hud.touch, view, stage, hooks)];
 
 function show(t: Tab): void {
-  if (tab === 'craft' && t !== 'craft') craft.pick(null); tab = t; nook.el.hidden = out || t !== 'nook'; craft.el.hidden = out || !!making || t !== 'craft'; pet.hidden = out || (t !== 'nook' && t !== 'craft'); journal.el.hidden = out || t !== 'journal'; friends.el.hidden = out || t !== 'friends'; tabs.hidden = out || !!making; hud.el.hidden = !out; hush(); const room = t === 'craft' ? T.DRESS_BELOW_PX : T.NOOK_BELOW_PX; if (!out && !making && view.nookBelow !== room) { view.nookBelow = room; view.frame('nook'); } ui.dataset.tab = out ? 'out' : t;
+  if (tab === 'craft' && t !== 'craft') craft.pick(null); tab = t; nook.el.hidden = out || t !== 'nook'; craft.el.hidden = out || !!making || t !== 'craft'; pet.hidden = out || (t !== 'nook' && t !== 'craft'); journal.el.hidden = out || t !== 'journal'; friends.el.hidden = out || t !== 'friends'; tabs.hidden = out || !!making; hud.el.hidden = !out; hush(); ui.dataset.tab = out ? 'out' : t;
   for (const b of tabs.children) { if (b.getAttribute('data-tab') === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
-  if (t === 'nook') nook.refresh(arReady); if (t === 'craft') craft.refresh(); if (t === 'journal') journal.refresh(store.today); if (t === 'friends') friends.refresh();
+  if (t === 'nook') nook.refresh(arReady); if (t === 'craft') craft.refresh(); if (!out && !making) { const dress = t === 'craft', below = dress ? craft.height : T.NOOK_BELOW_PX; if (view.nookBelow !== below) { view.nookBelow = below; view.nookAbove = dress ? T.DRESS_ABOVE_PX : T.NOOK_ABOVE_PX; view.frame('nook'); } } if (t === 'journal') journal.refresh(store.today); if (t === 'friends') friends.refresh();
 }
 /** Music belongs to home, and never to focus time. */
 function hush(): void { music.scene(!out && !(store.focus && store.active === 'koala')); }
