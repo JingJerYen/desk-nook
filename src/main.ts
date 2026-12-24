@@ -22,6 +22,7 @@ import { View } from './world/view';
 type Tab = 'nook' | 'journal' | 'friends';
 const ui = document.querySelector<HTMLElement>('#ui')!, box = (() => { try { return localStorage; } catch { return null; } })();
 const store = new Store(box), view = new View(document.querySelector('#view')!), stage = new Stage(), ar = new ArDesk(view, stage), quality = new Quality();
+const canShare = self === top; // a page embedded in another site may neither share nor download, so do not offer it
 const rug = nookSet(); let desk: THREE.Group | null = null; view.scene.add(stage.group, rug);
 let arReady = false, tab: Tab = 'nook', out = false, tool: Tool = 'none', size = 1;
 
@@ -66,7 +67,7 @@ function snap(): void {
 }
 function showPhoto(blob: Blob | null): void {
   if (!blob) { say('這張沒拍好，再試一次'); return; } void keepPhoto(store.today, blob); navigator.vibrate?.(15); const url = URL.createObjectURL(blob), close = () => { card.remove(); URL.revokeObjectURL(url); };
-  const card = h('div', { id: 'snap', role: 'dialog', 'aria-label': '剛拍的照片' }, h('div', { cls: 'polaroid' }, h('img', { src: url, alt: `${INFO[store.active].name}在桌上` }), '貼進今天的手帳了'), h('div', { cls: 'choices' }, h('button', { type: 'button', onclick: close }, '繼續玩'), h('button', { type: 'button', onclick: () => void sharePhoto(blob, `desk-nook-${store.today}`) }, '分享'))); ui.append(card);
+  const card = h('div', { id: 'snap', role: 'dialog', 'aria-label': '剛拍的照片' }, h('div', { cls: 'polaroid' }, h('img', { src: url, alt: `${INFO[store.active].name}在桌上` }), '貼進今天的手帳了'), h('div', { cls: 'choices' }, h('button', { type: 'button', onclick: close }, '繼續玩'), canShare && h('button', { type: 'button', onclick: () => void sharePhoto(blob, `desk-nook-${store.today}`) }, '分享'))); ui.append(card);
 }
 
 stage.onEvent = (e) => { if (e === 'ate') store.feed(); if (e === 'fetched') { store.fetch(); if (store.pet.pep < T.TIRED_BELOW && tool === 'ball') { pick('none'); say(`${INFO[store.active].name}玩累了，讓牠睡一下`); } } };

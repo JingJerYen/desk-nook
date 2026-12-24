@@ -52,7 +52,7 @@ export class ArDesk {
   private seek(frame: XRFrame, space: XRReferenceSpace, dt: number): void {
     let found = false;
     for (const h of this.source ? frame.getHitTestResults(this.source) : []) {
-      const pose = h.getPose(space); if (!pose) continue; this.m.fromArray(pose.transform.matrix); if (this.m.elements[5] < 0.9) continue; // only level surfaces
+      const pose = h.getPose(space); if (!pose) continue; this.m.fromArray(pose.transform.matrix); const e = this.m.elements; if (!(e[5] > 0.9) || !Number.isFinite(e[12] + e[13] + e[14])) continue; // only level surfaces, and never a broken reading: the ring glides from its last spot, so one bad number would stick
       this.m.decompose(this.p, this.q, this.s); found = true; const eye = this.view.eye.matrixWorld.elements;
       if (this.ring.visible) this.ring.position.lerp(this.p, 1 - Math.exp(-14 * dt)); else this.ring.position.copy(this.p);
       this.ring.rotation.y = Math.atan2(eye[12] - this.p.x, eye[14] - this.p.z); this.ring.scale.setScalar(this.scale); if (this.wanted) { this.pin(h); return; } break;
