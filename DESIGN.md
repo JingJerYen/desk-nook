@@ -87,3 +87,4 @@ Android WebView 不支援 WebXR，所以一般把網頁包進 WebView 的做法�
 - 視覺方向：A 羊毛氈布偶的外型與介面，加上 C 的每日手帳（每天一頁，照顧完成就得到一張貼紙）。
 - 主要測試手機：Android。iPhone 路線延後。
 - 名稱：桌角小窩。
+- 測試與發布網址：<https://jingjeryen.github.io/desk-nook/>，推上 `main` 就由 GitHub Actions 部署。
