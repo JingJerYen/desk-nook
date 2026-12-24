@@ -43,7 +43,10 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `src/pets/coat.ts` | 把同一隻寵物染成別的毛色 | 芝麻和米粒不用多下載檔案 |
 | `src/tricks/director.ts` | 招牌互動從按下按鈕到收場的流程 | 五個互動不必各自處理按鈕和麥克風 |
 | `src/tricks/push.ts`、`leap.ts`、`hug.ts`、`bath.ts`、`herd.ts` | 貓、狗、無尾熊、水豚、天竺鼠的互動規則 | 一種玩法一個檔，互不影響 |
-| `src/audio/synth.ts`、`recipes.ts`、`sound.ts` | 即時合成的音效與叫聲、播放和靜音 | 配方可以離線算出來檢查，也沒有素材版權問題 |
+| `sounds/mix.mjs`、`sounds/raw/` | 每個音效由哪些錄音疊成、多快、多大聲 | 改音效只動這份清單；錄音都是 CC0，來源在 `sounds/CREDITS.md` |
+| `sounds/dsp.mjs`、`scripts/mix-sounds.mjs` | 變速、濾波、量手機上的響度，打包成 `public/sounds.json` | 在電腦上先混好，手機只要播放 |
+| `src/audio/sound.ts`、`speaker.ts`、`names.ts` | 播放、隨機換版本、靜音、總音量 | 喇叭那一段獨立出來，檢查時量的就是手機會播的 |
+| `public/listen.html` | 試聽頁，可以標喜歡或不行 | 選聲音不必進遊戲 |
 | `src/audio/ear.ts` | 用麥克風分辨塑膠袋聲 | 判斷規則沒有畫面，可以單獨測試 |
 | `src/world/marker.ts` | 圈出真的杯子、畫出真的桌緣 | 只做測量，不管之後拿來玩什麼 |
 | `src/world/toys.ts` | 互動用的道具和隱形遮擋物 | 道具外觀和規則分開 |
@@ -78,4 +81,10 @@ node scripts/check-tricks.mjs http://localhost:5200/ cat
 node scripts/check-sound.mjs
 ```
 
-前三支用假的 AR 手機走完找桌面、放置、照顧、拍照和招牌互動（最後一個字換成 `dog`、`koala`、`capybara`、`guinea` 測其他四隻），不能代替真機測試。`check-sound.mjs` 不用開網站，它量每個音效的音量、長度和音高。
+前三支用假的 AR 手機走完找桌面、放置、照顧、拍照和招牌互動（最後一個字換成 `dog`、`koala`、`capybara`、`guinea` 測其他四隻），不能代替真機測試。`check-sound.mjs` 不用開網站，它量每個音效在手機喇叭上的響度和延遲。
+
+改了 `sounds/mix.mjs` 之後要重新混音（需要 ffmpeg），再把 `public/sounds.json` 一起提交：
+
+```bash
+node scripts/mix-sounds.mjs
+```

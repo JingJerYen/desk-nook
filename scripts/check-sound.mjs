@@ -1,18 +1,20 @@
-// Renders every sound offline and measures it: nothing silent, nothing clipping, nothing droning on.
-// Usage: node scripts/check-sound.mjs [folder for .wav files]
+// Plays every recording through the game's own loudspeaker chain, offline, and measures what a phone would be sent.
+// Usage: node scripts/check-sound.mjs
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
-const { chromium } = createRequire(import.meta.url)(execSync('npm root -g').toString().trim() + '/playwright'), out = process.argv[2];
-const js = (await build({ stdin: { contents: "import {SOUNDS,VOICE} from './src/audio/recipes';window.all={...SOUNDS,...Object.fromEntries(Object.entries(VOICE).map(([k,v])=>['voice-'+k,v]))}", resolveDir: '.', loader: 'ts' }, bundle: true, format: 'iife', write: false })).outputFiles[0].text;
+import { RATE, loudness } from '../sounds/dsp.mjs';
+import { SOUNDS } from '../sounds/mix.mjs';
+const { chromium } = createRequire(import.meta.url)(execSync('npm root -g').toString().trim() + '/playwright'), pack = JSON.parse(readFileSync('public/sounds.json', 'utf8'));
+const js = (await build({ stdin: { contents: "import {speaker} from './src/audio/speaker';window.speaker=speaker", resolveDir: '.', loader: 'ts' }, bundle: true, format: 'iife', write: false })).outputFiles[0].text;
 const b = await chromium.launch(), p = await b.newPage(); await p.goto('about:blank'); await p.addScriptTag({ content: js });
-const res = await p.evaluate(async () => { const R = {}; for (const [k, f] of Object.entries(window.all)) { const c = new OfflineAudioContext(1, 44100 * 2.6, 44100); f(c, c.destination, 0.01, 1); R[k] = Array.from((await c.startRendering()).getChannelData(0), (v) => Math.round(v * 32767)); } return R; }); await b.close();
-if (out) mkdirSync(out, { recursive: true });
-let bad = 0; for (const [k, d] of Object.entries(res)) {
-  const peak = Math.max(...d.map(Math.abs)) / 32767, last = d.findLastIndex((v) => Math.abs(v) > 60) / 44100; let cross = 0, side = 0, first = -1, end = 0; const gate = peak * 32767 * 0.1; d.forEach((v, i) => { const now = v > gate ? 1 : v < -gate ? -1 : side; if (now !== side) { if (side) cross++; if (first < 0) first = i; end = i; side = now; } });
-  const ok = peak > 0.02 && peak < 0.75 && last < 2.5; if (!ok) bad++; console.log(`${ok ? 'ok ' : 'BAD'} ${k.padEnd(16)} peak ${peak.toFixed(2)}  length ${last.toFixed(2)}s  ~${Math.round((cross / Math.max(1, end - first)) * 22050)} Hz`);
-  if (out) { const w = Buffer.alloc(44 + d.length * 2); w.write('RIFF', 0); w.writeUInt32LE(36 + d.length * 2, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(44100, 24); w.writeUInt32LE(88200, 28); w.writeUInt16LE(2, 32); w.writeUInt16LE(16, 34); w.write('data', 36); w.writeUInt32LE(d.length * 2, 40); d.forEach((v, i) => w.writeInt16LE(Math.max(-32768, Math.min(32767, v)), 44 + i * 2)); writeFileSync(`${out}/${k}.wav`, w); }
+const res = await p.evaluate(async ([pack, rate]) => { const R = {}; // each sound waits half a second, as the limiter needs a moment to settle, which in the game it has long had
+  for (const [k, list] of Object.entries(pack)) R[k] = await Promise.all(list.map(async (b64) => { const buf = await new OfflineAudioContext(1, 1, rate).decodeAudioData(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer), c = new OfflineAudioContext(1, Math.ceil((buf.duration + 0.6) * rate), rate), s = c.createBufferSource(); s.buffer = buf; s.connect(window.speaker(c)); s.start(0.5); return Array.from((await c.startRendering()).getChannelData(0).subarray(rate / 2), (v) => Math.round(v * 32767)); })); return R; }, [pack, RATE]); await b.close();
+let bad = 0; const names = Object.keys(SOUNDS); assert.deepEqual(Object.keys(pack), names, 'public/sounds.json is out of date: run node scripts/mix-sounds.mjs');
+for (const k of names) for (const [i, d] of res[k].entries()) {
+  const x = Float32Array.from(d, (v) => v / 32767), peak = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0), loud = loudness(x), begins = x.findIndex((v) => Math.abs(v) > peak * 0.1) / RATE, ok = peak < 0.99 && Math.abs(loud - SOUNDS[k].loud) < 2.5 && begins < (k === 'purr' || k === 'snore' ? 0.3 : 0.09);
+  if (!ok) bad++; console.log(`${ok ? 'ok ' : 'BAD'} ${`${k}-${i + 1}`.padEnd(18)} ${loud.toFixed(1)} dB on a phone (want ${SOUNDS[k].loud})  peak ${peak.toFixed(2)}  starts ${Math.round(begins * 1000)} ms  length ${(x.length / RATE - 0.1).toFixed(2)}s`);
 }
 assert.equal(bad, 0);

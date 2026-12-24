@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { PetEvent, Surroundings } from '../pets/brain';
 import { Pet } from '../pets/pet';
 import type { Species } from '../pets/species';
-import type { Sfx } from '../audio/recipes';
+import type { Sfx } from '../audio/names';
 import type { Trick } from '../tricks/trick';
 import { T } from '../tuning';
 import { Ball } from './ball';

@@ -1,6 +1,6 @@
 // What every signature trick has in common, and the helpers it is handed. Tricks direct; they own no buttons.
 import type * as THREE from 'three';
-import type { Sfx } from '../audio/recipes';
+import type { Sfx } from '../audio/names';
 import type { Pet } from '../pets/pet';
 import type { Stage } from '../world/stage';
 export interface Cast {

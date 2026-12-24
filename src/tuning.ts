@@ -126,7 +126,8 @@ export const T = {
   DESK_FOLLOW: 0.65,
 
   // sound
-  VOLUME: 0.8,
+  VOLUME: 1, // each sound's own strength is set in sounds/mix.mjs
+  VOICE_WANDER: 0.05, // how far pitch drifts from one time to the next
 
   // fur
   FUR_LENGTH: 0.028,
