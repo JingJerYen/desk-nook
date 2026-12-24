@@ -29,7 +29,7 @@ export class Director {
   private aim = (x: number, y: number): THREE.Ray => this.view.ray(x, y, new THREE.Ray()).applyMatrix4(this.stage.group.matrixWorld.clone().invert());
   private cast(): Cast {
     const { stage, sound, hud, view, store } = this, v = new THREE.Vector3(), pet = stage.pet!;
-    return { stage, pet, eye: stage.eye, hand: stage.hand, sound: (n, high) => (n === 'voice' ? sound.voice(pet.species, high) : sound.play(n)), hint: (t) => hud.setHint(t), toast: (t) => hud.toast(t), screen: (p) => view.toScreen(stage.group.localToWorld(v.copy(p))), won: (n) => store.trick(n), clear: (w) => hud.clear(w), buzz: (ms) => void navigator.vibrate?.(ms) };
+    return { stage, pet, eye: stage.eye, hand: stage.hand, sound: (n, high) => (n === 'voice' ? sound.voice(pet.species, high) : sound.play(n)), hint: (t) => hud.setHint(t), toast: (t) => hud.toast(t), screen: (p) => view.toScreen(stage.group.localToWorld(v.copy(p))), won: (n) => store.trick(n), target: (p) => hud.target(p), clear: (w) => hud.clear(w), buzz: (ms) => void navigator.vibrate?.(ms) };
   }
 
   begin(): void {

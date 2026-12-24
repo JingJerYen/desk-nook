@@ -13,6 +13,8 @@ export interface Cast {
   toast(text: string): void;
   /** Stage-space point to screen pixels. */
   screen(p: THREE.Vector3): { x: number; y: number } | null;
+  /** A ring that says "touch here"; null takes it away. */
+  target(p: { x: number; y: number } | null): void;
   /** The player did it: sticker and diary. May be called again with a better number. */
   won(score: number): void;
   /** Fade out what would be in the way: only the helper panel, or the buttons too. */

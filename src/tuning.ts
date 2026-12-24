@@ -74,10 +74,11 @@ export const T = {
   STARE_MIN: 0.7, // it looks you in the eye this long before each slap
   STARE_MAX: 1.7,
   FEINT_CHANCE: 0.25, // sometimes the paw goes up and nothing happens
-  TEETER_TIME: 0.45,
-  FALL_GRAVITY: 3.6,
+  TEETER_TIME: 0.9, // time to notice, before it goes over
+  FALL_GRAVITY: 2,
   FALL_DEPTH: 3.4,
-  CATCH_PX: 74, // how close a finger must come, in screen points
+  CATCH_PX: 92, // how close a finger must come, in screen points
+  CATCH_FLOOR: 110, // once it drops out of view it can still be caught this far above the bottom of the screen
   CATCHES_TO_WIN: 3,
 
   // dog: catching high balls
