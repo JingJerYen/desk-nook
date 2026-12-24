@@ -10,11 +10,17 @@ export class Sound {
   private takes: Record<string, AudioBuffer[]> = {}; readonly ready: Promise<void>;
   /** Tells the microphone to look away for a moment, so the game never hears itself. */
   onPlay: (seconds: number) => void = () => {};
+  /** Music shares this loudspeaker; it keeps it awake even when the sound effects are off. */
+  music = false; onWake: () => void = () => {};
+  setMusic(on: boolean): void { this.music = on; if (on) void this.wake(); else this.rest(); }
+  /** With nothing left to play, the loudspeaker goes to sleep and stops using the battery. */
+  private rest(): void { setTimeout(() => { if (!this.on && !this.music) void this.c?.suspend(); }, T.MUSIC_FADE_OUT * 2000); }
+  get line(): { c: AudioContext; out: AudioNode } | null { return this.c && this.out ? { c: this.c, out: this.out } : null; }
   /** What was played, newest last. Lets the headless checks "hear". */
   readonly log: string[] = [];
   constructor(public on: boolean) {
     const wake = () => void this.wake(); for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, wake, { passive: true, capture: true });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) void this.c?.suspend(); else if (this.on) void this.c?.resume(); }); this.ready = this.load().catch(() => {}); // no sounds is a quieter game, not a broken one
+    document.addEventListener('visibilitychange', () => { if (document.hidden) void this.c?.suspend(); else if (this.on || this.music) void this.c?.resume(); }); this.ready = this.load().catch(() => {}); // no sounds is a quieter game, not a broken one
   }
   /** Unpacks everything ahead of the first touch; an offline context may do that, only playing needs a finger. */
   private async load(): Promise<void> {
@@ -23,10 +29,10 @@ export class Sound {
   }
   /** Browsers only allow sound after a touch, so the speaker is built on the first one. */
   private async wake(): Promise<void> {
-    if (!this.on || typeof AudioContext === 'undefined') return; if (!this.c) { this.c = new AudioContext({ latencyHint: 'interactive' }); this.out = speaker(this.c); }
-    if (this.c.state === 'suspended') await this.c.resume().catch(() => {});
+    if ((!this.on && !this.music) || typeof AudioContext === 'undefined') return; if (!this.c) { this.c = new AudioContext({ latencyHint: 'interactive' }); this.out = speaker(this.c); }
+    if (this.c.state === 'suspended') await this.c.resume().catch(() => {}); this.onWake();
   }
-  set(on: boolean): void { this.on = on; if (on) void this.wake(); else { this.purr(false); void this.c?.suspend(); } }
+  set(on: boolean): void { this.on = on; if (on) void this.wake(); else { this.purr(false); this.rest(); } }
   /** `every` is the shortest gap in seconds, for sounds triggered by continuous movement. */
   play(name: Sfx, every = 0.03): void { this.run(name, every); }
   voice(s: Species, high = 1): void { this.run(`voice-${s}`, 0.25, high); }

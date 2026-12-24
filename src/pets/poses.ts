@@ -1,7 +1,7 @@
 // Body language for the signature tricks: each pose says where the parts want to be, the animator glides there.
 import type { EyeMode } from './face';
 import type { Species } from './species';
-export type Pose = 'stand' | 'stare' | 'swipe' | 'peer' | 'bow' | 'tilt' | 'leap' | 'carry' | 'crouch' | 'soak' | 'glance' | 'hug' | 'perk' | 'nibble';
+export type Pose = 'stand' | 'meddle' | 'stare' | 'swipe' | 'peer' | 'bow' | 'tilt' | 'leap' | 'carry' | 'crouch' | 'soak' | 'glance' | 'hug' | 'perk' | 'nibble';
 /** Radians, added on top of the everyday motion. `watch` is how much the head may follow what it looks at, `tuck` pulls the legs in. */
 export interface Shape { lean: number; nod: number; tilt: number; turn: number; armLx: number; armLy: number; armRx: number; armRy: number; reach: number; ears: number; wagSpeed: number; wag: number; squat: number; tuck: number; watch: number; mouth: number; eyes: EyeMode }
 export const STAND: Shape = { lean: 0, nod: 0, tilt: 0, turn: 0, armLx: 0, armLy: 0, armRx: 0, armRy: 0, reach: 1, ears: 0, wagSpeed: 1, wag: 1, squat: 0, tuck: 0, watch: 1, mouth: 0, eyes: 'open' };
@@ -14,6 +14,8 @@ export const POSES: Record<Pose, (t: number, s: Species) => Partial<Shape>> = {
   stare: () => ({ ears: -0.08, wagSpeed: 0.7, wag: 1.5 }),
   // paw up, a held breath, then the slap
   swipe: (t) => (t < SWIPE_HIT - 0.08 ? { armRx: -1.9, armRy: 0.35, reach: 1.35, tilt: -0.1, ears: -0.1, wag: 2 } : t < SWIPE_HIT + 0.14 ? { armRx: -0.75, armRy: -0.35, reach: 1.7, lean: 0.16, nod: 0.12, watch: 0.3, ears: -0.1 } : {}),
+  // leaning over your work with one arm out; the face stays in view
+  meddle: (t) => ({ lean: 0.1, nod: -0.06, tilt: 0.2 + sin(t * 5) * 0.03, ears: 0.12, wagSpeed: 1.8, wag: 1.8, watch: 0.5 }),
   peer: () => ({ lean: 0.24, nod: 0.38, watch: 0, ears: 0.1, wag: 1.6 }),
   bow: (t) => ({ lean: 0.34, nod: -0.34, squat: 0.1, armLx: -0.7, armRx: -0.7, wagSpeed: 1.5, wag: 2, mouth: 0.7 + sin(t * 9) * 0.2 }),
   tilt: () => ({ tilt: 0.42, ears: 0.12, wag: 0.4 }),

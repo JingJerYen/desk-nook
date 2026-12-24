@@ -27,6 +27,8 @@ export class Stage {
   private catcher = shadowCatcher();
   private dish: { group: THREE.Group; food: THREE.Object3D[]; x: number; z: number; gone: number } | null = null;
   private back = 0; private zzz = 0; private brushed = 0;
+  /** Something on the desk the pet should watch instead of you. */
+  watch: THREE.Vector3 | null = null;
   readonly eye = new THREE.Vector3(0, 1.5, 4); readonly hand = new THREE.Vector3(); private bite = 0; private snore = 0; private v = new THREE.Vector3();
   private loading = 0;
 
@@ -89,7 +91,7 @@ export class Stage {
     const p = this.pet, b = this.ball, m = this.ballMesh; m.visible = b.state !== 'away';
     if (b.state === 'flying' || b.state === 'resting') m.position.set(b.prev.x + (b.x - b.prev.x) * alpha, b.prev.y + (b.y - b.prev.y) * alpha, b.prev.z + (b.z - b.prev.z) * alpha);
     if (b.state === 'hand') m.position.lerp(this.hand, 1 - Math.exp(-16 * dt)); m.rotation.set(b.roll, 0, b.roll * 0.3);
-    p?.animate(dt, alpha, b.state === 'flying' || b.state === 'resting' ? m.position : this.eye); this.trick?.animate?.(dt, alpha);
+    p?.animate(dt, alpha, b.state === 'flying' || b.state === 'resting' ? m.position : this.watch ?? this.eye); this.trick?.animate?.(dt, alpha);
     if (p && b.state === 'mouth') { p.root.updateMatrixWorld(true); m.position.copy(this.group.worldToLocal(p.mouth.getWorldPosition(this.v))); }
     const d = this.dish; if (d && p) { const g = d.group, eating = p.brain.mood === 'eat' ? p.brain.moodTime / T.EAT_TIME : 0; g.scale.setScalar(d.gone ? Math.max(0.01, 1 - d.gone * 1.4) : Math.min(1, g.scale.x + dt * 5)); d.food.forEach((f, i) => { f.visible = !d.gone && i >= eating * d.food.length; }); this.bite -= dt; if (eating && this.bite < 0) { this.bite = 0.26; this.onSound('munch'); this.effects.burst('crumb', d.x, 0.18, d.z, 1, 0.08); } }
     if (p?.brain.mood === 'sleep') { this.snore -= dt; if (this.snore < 0) { this.snore = 4.2; this.onSound('snore'); } this.zzz -= dt; if (this.zzz < 0) { this.zzz = 1.5; this.effects.burst('zzz', p.pose.x + 0.3, p.height, p.pose.z + 0.1, 1, 0.04); } }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Stage } from './stage';
 import type { View } from './view';
 
-export interface Hooks { stroke(seconds: number): void; brush(distance: number): void; tapWhilePlacing(): boolean; brushAt(x: number, y: number, down: boolean): void; trickDown(x: number, y: number): boolean; trickMove(x: number, y: number): void; trickUp(x: number, y: number): void; toss(side: number, power: number, tap: boolean): boolean; purr(on: boolean): void }
+export interface Hooks { stroke(seconds: number): void; brush(distance: number): void; tapWhilePlacing(): boolean; brushAt(x: number, y: number, down: boolean): void; trickDown(x: number, y: number): boolean; trickMove(x: number, y: number): void; trickUp(x: number, y: number): void; toss(side: number, power: number, tap: boolean): boolean; purr(on: boolean): void; extraTouch(x: number, y: number): boolean }
 type Grip = 'pet' | 'ball' | 'desk' | 'trick';
 export class Input {
   brushing = false;
@@ -22,6 +22,7 @@ export class Input {
   private onPet(x: number, y: number): boolean { const r = this.aim(x, y), d = this.stage.pet?.hit(r) ?? null; if (d === null) return false; r.at(d, this.at); return true; }
 
   private down(e: PointerEvent): void {
+    if (this.grip === 'trick' && this.hooks.extraTouch(e.clientX, e.clientY)) return; // two thumbs stab faster than one
     if (!this.enabled || this.grip || this.hooks.tapWhilePlacing()) return;
     try { this.layer.setPointerCapture(e.pointerId); } catch { /* some AR overlays refuse capture; gestures still work */ }
     this.id = e.pointerId; this.start = { x: e.clientX, y: e.clientY, t: e.timeStamp }; this.last = { ...this.start }; this.speed = { x: 0, y: 0 };

@@ -18,6 +18,8 @@ import { Hug, spareCup } from './hug';
 import { Leap } from './leap';
 import { Push } from './push';
 import type { Cast, Trick } from './trick';
+import { Felting } from './felting';
+import type { PieceId, Stars } from '../core/pieces';
 const spareMug = (): Cup => ({ x: 0.1, z: -0.1, r: 0.34, h: 0.6 });
 
 export class Director {
@@ -42,6 +44,8 @@ export class Director {
       case 'koala': this.hud.setHint('要一起專心多久？'); this.hud.panel(choices(T.FOCUS_MINUTES.map((m) => ({ text: `${m} 分鐘`, on: () => { this.minutes = m; this.hud.panel(); if (ar) this.askCup('在筆筒或杯子外面畫一圈', '沒有筆筒', (c, real) => this.hug(c ?? spareCup(), real)); else this.hug(spareCup(), false); } })))); break;
     }
   }
+  /** Felting happens at home, with its own lines and progress instead of the desk's buttons. */
+  craft(id: PieceId, ui: { hint(t: string): void; tick(firm: number, neat: number): void; done(s: Stars): void }): void { this.trick = this.stage.trick = new Felting({ ...this.cast(), hint: ui.hint }, id, ui.tick, ui.done); }
   private run(t: Trick, key?: { icon: 'yuzu' | 'mic' | 'home'; text: string }): void { this.trick = this.stage.trick = t; this.view.low = t.low ?? 0; this.hud.trickKey(key && { ...key, on: () => t.press?.() }); }
 
   private askEdge(): void { const m = this.mark('edge', '沿著你面前的桌緣畫一條線'); this.hud.panel(choices([{ text: '取消', on: () => this.stop() }])); m.onFound = () => { this.sound.play('pop'); const e = m.edge as Edge; setTimeout(() => { if (this.marker !== m) return; this.unmark(); this.run(new Push(this.cast(), e, false)); }, 700); }; }

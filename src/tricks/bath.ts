@@ -12,7 +12,7 @@ export class Bath implements Trick {
   private things = new THREE.Group(); private pool: THREE.Mesh; private paws = new THREE.Group(); private pile: THREE.Group[] = []; private lean = 0; /* how far the top yuzu sits off the head's own middle */ private bubble = 1; private steam = 0;
   private drop: { o: THREE.Group; t: number; from: number; to: number; lost: boolean; v: THREE.Vector3 } | null = null;
   constructor(private c: Cast, private cup: Cup, real: boolean) {
-    this.size = THREE.MathUtils.clamp((cup.r * 2 * T.BATH_FILL) / 0.62, 0.3, 1.4); this.deep = Math.max(0.01, cup.h - 0.4 * this.size); // chin just above the rim
+    c.pet.clothes.hat(false); this.size = THREE.MathUtils.clamp((cup.r * 2 * T.BATH_FILL) / 0.62, 0.3, 1.4); this.deep = Math.max(0.01, cup.h - 0.4 * this.size); // chin just above the rim
     this.pool = water(cup.r * 0.9); this.pool.position.y = cup.h * 0.93; this.pool.scale.setScalar(0.001); this.things.position.set(cup.x, 0, cup.z); const tub = real ? ghostCup(cup.r, cup.h) : mug(cup.r, cup.h); tub.rotation.y = real ? 0 : -0.4; this.things.add(tub, this.pool); c.stage.group.add(this.things);
     const brown = mat('#6d4630', 0.9); for (const s of [1, -1]) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 14).scale(1.05, 0.75, 1), brown); p.position.set(s * 0.15, 0, 0); this.paws.add(p); } this.paws.visible = false; c.stage.group.add(this.paws);
     const b = c.pet.brain, dx = b.x - cup.x, dz = b.z - cup.z, d = Math.hypot(dx, dz) || 1, r = cup.r + 0.5; b.act('stand', { goal: { x: cup.x + (dx / d) * r, z: cup.z + (dz / d) * r, stop: 0.04, speed: 1 }, face: cup }); c.hint('慢慢來，牠不趕時間');
@@ -55,7 +55,7 @@ export class Bath implements Trick {
     this.paws.visible = soak; if (soak) { this.paws.position.set(this.cup.x + Math.sin(p.yaw) * this.cup.r * 0.97, this.cup.h + 0.02 * this.size, this.cup.z + Math.cos(p.yaw) * this.cup.r * 0.97); this.paws.rotation.y = p.yaw; this.paws.scale.setScalar(this.size); }
   }
   dispose(): void {
-    const { pet, stage } = this.c, inside = this.phase === 'soak' || this.phase === 'jump', w = towards(this.c, this.cup.x, this.cup.z), out = this.cup.r + 0.6; for (const o of this.pile) discard(o); if (this.drop) discard(this.drop.o); discard(this.things); discard(this.paws); pet.anim.roll = 0; pet.size = 1;
+    const { pet, stage } = this.c, inside = this.phase === 'soak' || this.phase === 'jump', w = towards(this.c, this.cup.x, this.cup.z), out = this.cup.r + 0.6; for (const o of this.pile) discard(o); if (this.drop) discard(this.drop.o); discard(this.things); discard(this.paws); pet.anim.roll = 0; pet.size = 1; pet.clothes.hat(true);
     if (inside) { pet.place(this.cup.x + w.x * out, this.cup.z + w.z * out, Math.atan2(w.x, w.z)); this.c.sound('shake'); stage.effects.burst('drop', pet.brain.x, 0.5, pet.brain.z, 8, 0.35); }
   }
 }

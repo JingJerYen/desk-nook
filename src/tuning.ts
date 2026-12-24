@@ -114,6 +114,10 @@ export const T = {
   PERK_AT: 0.08, // excitement at which the first one looks up
   HERD_AT: 0.35, // excitement that brings the others
 
+  // wool: what the pets give for your basket
+  WOOL_BRUSH: 1, // balls for a good brushing, once a day per pet
+  WOOL_TRICKS_A_DAY: 3, // most balls one pet's signature trick gives in a day
+
   // brush
   BRUSH_FLUFF_EVERY: 0.35, // brushing distance between puffs of loose wool
 
@@ -123,12 +127,51 @@ export const T = {
   NOOK_WIDTH_FOCUS: 1.75, // wider when the pencil pot joins it
   NOOK_ABOVE_PX: 128, // room kept for the heading
   NOOK_BELOW_PX: 350, // and for the needs, button and tabs
+  DRESS_BELOW_PX: 408, // room for the dressing screen's drawer
+  MAT_WIDTH: 1.3, // the felting mat
+  MAT_PITCH: 0.66, // radians looking down
+  MAT_MIDDLE: 0.6, // height that sits in the middle of the screen; higher moves the mat down
+  MAT_BELOW_PX: 150, // room for the progress bar and the hint
+  CRAFT_LOOSE: 0.26, // how shaggy a piece is before the first stab
   DESK_WIDTH: 2.5,
   DESK_FOLLOW: 0.65,
 
   // sound
   VOLUME: 1, // each sound's own strength is set in sounds/mix.mjs
   VOICE_WANDER: 0.05, // how far pitch drifts from one time to the next; twice as far for sounds with a single take
+
+  // music
+  MUSIC_VOLUME: 0.8, // next to the pets' voices
+  MUSIC_FADE_IN: 1.6,
+  MUSIC_FADE_OUT: 0.8,
+
+  // felting: each pair runs from the easiest piece to the hardest
+  TUFTS_EASY: 14, // loose tufts to flatten in all
+  TUFTS_HARD: 26,
+  STABS_PER_TUFT: 3,
+  TUFT_EVERY_EASY: 0.75, // seconds between new tufts
+  TUFT_EVERY_HARD: 0.4,
+  TUFT_PATIENCE_EASY: 5, // left alone this long, a tuft puffs back up and costs neatness
+  TUFT_PATIENCE_HARD: 3.9,
+  TUFT_PX: 58, // how close a finger must come, in screen points
+  PAW_FIRST: 2.6, // seconds before the pet first joins in
+  PAW_EVERY_EASY: 3,
+  PAW_EVERY_HARD: 1.6,
+  PAW_REACH: 0.5, // the warning: the paw is on its way
+  PAW_REST_EASY: 1,
+  PAW_REST_HARD: 1.5,
+  PAW_BACK: 0.3,
+  PAW_FEINT: 0.45, // on the hardest piece, how often the paw turns back halfway
+  NEAT_COST_PAW: 0.12,
+  NEAT_COST_PUFF: 0.06,
+  NEAT_THREE: 0.85, // neatness for three stars, and for two
+  NEAT_TWO: 0.55,
+  CRAFT_SIZE: 1.75, // pieces are shown larger on the mat than on a pet
+
+  // felt pieces
+  PIECE_FUR: 0.018,
+  PIECE_LAYERS: 8,
+  LOOSE_FUR: 0.11, // extra length before any felting
 
   // fur
   FUR_LENGTH: 0.028,

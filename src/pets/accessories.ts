@@ -1,5 +1,6 @@
-// Things each pet wears or holds. Kept apart from the sculpt so they can become collectables later.
+// Things each pet has of its own: collar, yuzu, eucalyptus. Felt pieces the player makes live in wearables.ts.
 import * as THREE from 'three';
+import type { Slot } from '../core/pieces';
 import type { BoneRig } from './rig';
 import type { Species } from './species';
 const felt = (color: string, roughness = 0.75) => new THREE.MeshStandardMaterial({ color, roughness });
@@ -16,13 +17,13 @@ export function sprig(): THREE.Group {
   [[0, 0.26, 1.4], [0, 0.2, 0.5], [0, 0.2, 2.6], [0, 0.11, 0.3], [-0.01, 0.1, 2.85]].forEach(([x, y, a], i) => { const w = new THREE.Group(), l = leaf(0.17, i % 2 ? '#79a98a' : '#8fbf9c'); l.rotation.x = 1.2; w.position.set(x, y, 0); w.rotation.z = a; w.add(l); g.add(w); });
   return g;
 }
-/** Returns what it carries in its arms, if anything, so a trick can put it aside. */
-export function dress(species: Species, rig: BoneRig): THREE.Object3D | null {
+/** `held` is what it carries in its arms; `own` makes way for a felt piece in the same place. */
+export function dress(species: Species, rig: BoneRig): { held: THREE.Object3D | null; own: Partial<Record<Slot, THREE.Object3D[]>> } {
   if (species === 'dog') {
     const ring = mesh(new THREE.TorusGeometry(0.236, 0.026, 10, 40), felt('#2f7fd1')), tag = mesh(new THREE.SphereGeometry(0.042, 18, 14).scale(1, 1, 0.5), felt('#ffcf4a', 0.3));
-    ring.rotation.x = Math.PI / 2 - 0.12; rig.attach('body', ring, 0, 0.37, -0.02); rig.attach('body', tag, 0, 0.315, 0.25);
+    ring.rotation.x = Math.PI / 2 - 0.12; rig.attach('body', ring, 0, 0.37, -0.02); rig.attach('body', tag, 0, 0.315, 0.25); return { held: null, own: { neck: [ring, tag] } };
   }
-  if (species === 'capybara') rig.attach('head', yuzu(), 0, 0.905, 0.02);
-  if (species === 'koala') { const s = sprig(); s.scale.setScalar(0.82); s.rotation.set(0.1, 0, -0.75); rig.attach('armL', s, -0.03, 0.2, 0.325); return s; }
-  return null;
+  if (species === 'capybara') { const y = yuzu(); rig.attach('head', y, 0, 0.905, 0.02); return { held: null, own: { head: [y] } }; }
+  if (species === 'koala') { const s = sprig(); s.scale.setScalar(0.82); s.rotation.set(0.1, 0, -0.75); rig.attach('armL', s, -0.03, 0.2, 0.325); return { held: s, own: {} }; }
+  return { held: null, own: {} };
 }

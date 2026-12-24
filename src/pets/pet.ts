@@ -1,7 +1,8 @@
 // One living pet: loads its baked mesh and ties skin, fur, face, brain and animator together.
 import * as THREE from 'three';
 import { T } from '../tuning';
-import { dress } from './accessories';
+import { fitFor } from './fit';
+import { Wardrobe } from './wardrobe';
 import { Animator } from './animator';
 import { dye, type Coat } from './coat';
 import { Brain, type PetEvent, type Surroundings } from './brain';
@@ -24,7 +25,7 @@ export class Pet {
   private look = new THREE.Vector3();
   private body = new THREE.Group();
   private rig: BoneRig;
-  readonly held: THREE.Object3D | null;
+  readonly clothes: Wardrobe;
   readonly height: number;
   /** 1 is its normal size; the bath shrinks it to fit the mug. */
   size = 1;
@@ -47,7 +48,7 @@ export class Pet {
     const coat = new THREE.SkinnedMesh(this.fur, furMaterial(this.uniforms)), eye = new THREE.Matrix4();
     skin.castShadow = skin.receiveShadow = coat.receiveShadow = true;
     for (const m of [skin, coat]) { m.frustumCulled = false; m.bind(rig.skeleton, eye); this.body.add(m); }
-    const face = new Face(meta, species); rig.attach('head', face.group); this.held = dress(species, rig);
+    const face = new Face(meta, species); rig.attach('head', face.group); this.clothes = new Wardrobe(species, rig, fitFor(species, meta));
     rig.attach('head', this.mouth, 0, meta.mouth.y - 0.06, meta.mouth.z + T.BALL_RADIUS * 0.75);
     this.height = species === 'guinea' ? 0.68 : 1; this.root.add(this.body);
     this.anim = new Animator(rig, face, this.body);
@@ -58,6 +59,7 @@ export class Pet {
   /** Where the pet is drawn this frame: blended between the last two simulation steps. */
   readonly pose = { x: 0, y: 0, z: 0, yaw: 0 };
 
+  get held(): THREE.Object3D | null { return this.clothes.held; }
   setLayers(n: number): void { this.fur.instanceCount = n; this.uniforms.uLayers.value = n; }
   step(dt: number, w: Surroundings): void { const b = this.brain, p = this.before; p.x = b.x; p.y = b.y; p.z = b.z; p.yaw = b.yaw; b.step(dt, w); }
   /** `alpha` is how far we are into the next step; `watch` is a stage-space point the pet looks at. */
@@ -66,7 +68,7 @@ export class Pet {
     q.x = a.x + (b.x - a.x) * alpha; q.y = a.y + (b.y - a.y) * alpha; q.z = a.z + (b.z - a.z) * alpha; q.yaw = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
     this.root.position.set(q.x, 0, q.z); this.root.rotation.y = q.yaw; this.root.scale.setScalar(this.size); this.root.updateMatrix();
     const look = watch ? this.look.copy(watch).applyMatrix4(this.root.matrix.clone().invert()).sub(new THREE.Vector3(0, this.height * 0.65, 0)) : null;
-    this.anim.update(dt, b, q.y / this.size, look); this.uniforms.uSway.value.copy(this.anim.sway);
+    this.anim.update(dt, b, q.y / this.size, look); this.uniforms.uSway.value.copy(this.anim.sway); this.clothes.animate(dt, b.hop || b.mood === 'happy' ? 1 : 0);
   }
   /** Distance along a stage-space ray to the pet's body, or null when it misses. */
   hit(ray: THREE.Ray): number | null {
