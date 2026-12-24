@@ -35,7 +35,7 @@ const hooks = { stroke: (s: number) => store.stroke(s), brush: (d: number) => st
 const inputs = [new Input(pet, view, stage, hooks), new Input(hud.touch, view, stage, hooks)];
 
 function show(t: Tab): void {
-  tab = t; nook.el.hidden = pet.hidden = out || t !== 'nook'; journal.el.hidden = out || t !== 'journal'; friends.el.hidden = out || t !== 'friends'; tabs.hidden = out; hud.el.hidden = !out;
+  tab = t; nook.el.hidden = pet.hidden = out || t !== 'nook'; journal.el.hidden = out || t !== 'journal'; friends.el.hidden = out || t !== 'friends'; tabs.hidden = out; hud.el.hidden = !out; ui.dataset.tab = out ? 'out' : t;
   for (const b of tabs.children) { if (b.getAttribute('data-tab') === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   if (t === 'nook') nook.refresh(arReady); if (t === 'journal') journal.refresh(store.today); if (t === 'friends') friends.refresh();
 }
@@ -81,7 +81,7 @@ view.renderer.setAnimationLoop((time: number, frame?: XRFrame) => {
   const raw = (time - last) / 1000, dt = Math.min(T.MAX_FRAME, Math.max(0, raw)); last = time; if (!out && tab !== 'nook') return;
   quality.frame(raw); ar.update(frame, dt); for (left += dt; left >= T.STEP; left -= T.STEP) stage.step(T.STEP);
   if (stage.mode === 'desk' && stage.pet) view.track(stage.pet.pose.x, stage.pet.pose.z, dt);
-  eye.setFromMatrixPosition(view.eye.matrixWorld); view.ray(innerWidth / 2, innerHeight * 0.72, ray); ray.at(stage.mode === 'ar' ? T.BALL_HAND_M * (stage.group.scale.x / 0.18) : 3.4, hand);
+  eye.setFromMatrixPosition(view.eye.matrixWorld); view.ray(innerWidth / 2, innerHeight * 0.67, ray); ray.at(stage.mode === 'ar' ? T.BALL_HAND_M * (stage.group.scale.x / 0.18) : 3.4, hand);
   stage.animate(dt, left / T.STEP, eye, hand); const p = stage.pet, calm = p && !p.brain.busy && p.brain.mood !== 'sleep' && tool === 'none';
   if (out && p) { head.set(p.pose.x, p.height + 0.02 + p.pose.y, p.pose.z).applyMatrix4(stage.group.matrixWorld); hud.wish(calm ? wish(store).text : null, view.toScreen(head)); }
   view.renderer.render(view.scene, view.camera); debug.update(dt);
