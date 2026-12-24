@@ -33,7 +33,7 @@ export class Sound {
   private run(name: string, every: number, high = 1): void {
     if (!this.on) return; const now = performance.now() / 1000; if (now - (this.lastAt[name] ?? -9) < every) return; this.lastAt[name] = now; this.log.push(name); if (this.log.length > 200) this.log.shift();
     const list = this.takes[name], c = this.c; if (!list || !c || c.state !== 'running') return; let k = Math.floor(Math.random() * list.length); if (k === this.lastTake[name]) k = (k + 1) % list.length; this.lastTake[name] = k; // never the same take twice running
-    const s = c.createBufferSource(), tune = name === 'sticker' || name === 'finish' || name === 'catch' ? 0 : T.VOICE_WANDER; s.buffer = list[k]; s.playbackRate.value = high * (1 + (Math.random() * 2 - 1) * tune); s.connect(this.out!); s.start(); // melodies stay in tune
+    const s = c.createBufferSource(), tune = name === 'sticker' || name === 'finish' || name === 'catch' ? 0 : list.length > 1 ? T.VOICE_WANDER : T.VOICE_WANDER * 2; s.buffer = list[k]; s.playbackRate.value = high * (1 + (Math.random() * 2 - 1) * tune); s.connect(this.out!); s.start(); // melodies stay in tune
     if (!DULL.has(name)) this.onPlay(list[k].duration / s.playbackRate.value + 0.12);
   }
   /** The purr loops while a finger strokes, fading in and out. Cats and guinea pigs each have their own. */

@@ -23,3 +23,13 @@ export function loudness(x) {
 }
 /** Rounds off peaks softly instead of clipping them. */
 export const soften = (x, top = 0.92) => x.map((v) => { const a = Math.abs(v), k = top * 0.6; return a <= k ? v : Math.sign(v) * (k + (top - k) * Math.tanh((a - k) / (top - k))); });
+function fft(re, im, back) { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } } for (let len = 2; len <= n; len *= 2) for (let k = 0; k < len / 2; k++) { const a = ((back ? 2 : -2) * Math.PI * k) / len, c = Math.cos(a), s = Math.sin(a); for (let i = k; i < n; i += len) { const j = i + len / 2, x = re[j] * c - im[j] * s, y = re[j] * s + im[j] * c; re[j] = re[i] - x; im[j] = im[i] - y; re[i] += x; im[i] += y; } } }
+/** Keeps the voice and drops the room: whatever does not stand out from its neighbours in pitch is turned down. Only for clear, sung calls. */
+export function clean(x, strength = 4) {
+  const N = 1024, H = 256, win = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N)), y = new Float32Array(x.length + N), before = new Float64Array(N / 2 + 1).fill(0.05);
+  for (let at = -N + H; at < x.length; at += H) {
+    const re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = (x[at + i] ?? 0) * win[i]; fft(re, im); const m = re.slice(0, N / 2 + 1).map((r, i) => Math.hypot(r, im[i]));
+    for (let k = 0; k <= N / 2; k++) { const near = m.slice(Math.max(0, k - 11), k + 12).sort(), floor = near[near.length >> 1] * strength; let g = m[k] ** 2 / (m[k] ** 2 + floor ** 2 + 1e-12); g = Math.max(0.04, 0.6 * g + 0.4 * before[k]); before[k] = g; re[k] *= g; im[k] *= g; if (k && k < N / 2) { re[N - k] = re[k]; im[N - k] = -im[k]; } }
+    fft(re, im, true); for (let i = 0; i < N; i++) if (at + i >= 0) y[at + i] += (re[i] / N) * win[i] / 1.5;
+  } return y.subarray(0, x.length);
+}

@@ -127,7 +127,7 @@ export const T = {
 
   // sound
   VOLUME: 1, // each sound's own strength is set in sounds/mix.mjs
-  VOICE_WANDER: 0.05, // how far pitch drifts from one time to the next
+  VOICE_WANDER: 0.05, // how far pitch drifts from one time to the next; twice as far for sounds with a single take
 
   // fur
   FUR_LENGTH: 0.028,
