@@ -9,13 +9,10 @@
 | `guinea-purr` | Freesound 583077，Breviceps |
 | `capybara` | Freesound 849980，Капыбара_12345 |
 | `kitten-mew` | OpenGameArt「Kitten Mew」 |
-| `kitten-cute` | Freesound 448084，Breviceps |
 | `kitten-long` | Freesound 479272，steffcaffrey |
 | `kitten-call` | Freesound 686775，nathan-osman |
 | `musicbox-g5` | Freesound 732943，moodyfingers |
-| `kalimba-g5` | Freesound 441143，nemaavla |
 | `camera-toy` | Freesound 637345，kyles |
-| `camera-click` | Freesound 403069，ZhorbE |
 | `cat-purr` | Freesound 424355，Minscer |
 | `puppy-yip` | Freesound 800278，SecureSubset |
 | `puppy-whine` | Freesound 350593，AustinXYZ |
