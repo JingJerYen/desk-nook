@@ -1,16 +1,12 @@
-// Two pets on the way, sculpted but not in the game yet: a teddy bear in homemade clothes and a duckling. Same rules as shapes.ts.
+// Sculpting recipes for the two that joined later: a teddy bear in homemade clothes and a duckling. Same rules as shapes.ts.
 import type { ClothLook } from './cloth';
 import { box, cone, ell } from './sdf';
 import type { Recipe } from './shapes';
 const M = { mir: true }, H = { bone: 'head' as const }, E = { bone: 'ear' as const, mir: true }, A = { bone: 'arm' as const, mir: true }, L = { bone: 'leg' as const, mir: true };
 
-export type BearWear = Omit<ClothLook, 'leg'>;
-export const BEAR_WEAR: Record<'garden' | 'autumn', BearWear> = {
-  garden: { cord: '#b98a50', vest: '#f1e7d0', sleeve: '#8f9f58', plaid: ['#eadcc0', '#a8492f', '#3d3436'], button: '#2b2426' },
-  autumn: { cord: '#5f7355', vest: '#f3dfb4', sleeve: '#dd9a3c', plaid: ['#efe3c8', '#4f7d8c', '#8a3d33'], button: '#6b4328' },
-};
+const WEAR: Omit<ClothLook, 'leg'> = { cord: '#b98a50', vest: '#f1e7d0', sleeve: '#8f9f58', plaid: ['#eadcc0', '#a8492f', '#3d3436'], button: '#2b2426' };
 /** A well-loved teddy in curly sand fleece. Someone sewed its clothes from leftovers: corduroy trousers, a plaid shirt that matches its soles, a vest and odd sleeves. Its arms are always held out for a hug. */
-export const bear = (wear: BearWear = BEAR_WEAR.garden): Recipe => {
+export const bear = (): Recipe => {
   const K = '#b8946a', D = '#8f6c49', T = '#c8a67c';
   return {
     fleece: true,
@@ -24,7 +20,7 @@ export const bear = (wear: BearWear = BEAR_WEAR.garden): Recipe => {
     ],
     paints: [{ shape: ell([.262, .862, .062], [.05, .036, .03], '', M), col: D, soft: .02 }, { shape: ell([0, .585, .32], [.11, .085, .1]), col: T, soft: .04 }],
     outfit: {
-      look: { ...wear, leg: [[.125, .125, .03], [.205, .118, .27]] }, buttons: [[0, .4], [0, .315]], buttonSize: .025,
+      look: { ...WEAR, leg: [[.125, .125, .03], [.205, .118, .27]] }, buttons: [[0, .4], [0, .315]], buttonSize: .025,
       sewn: [
         ['cord', ell([0, .2, -.04], [.3, .2, .27])], ['cord', box([0, .06, -.03], [.25, .1, .24], .01)], ['cord', cone([.125, .125, .03], [.205, .118, .262], .14, .125, '', M)],
         ['vest', box([0, .385, -.03], [.3, .123, .26], .01)], ['plaid', cone([0, .47, .12], [0, .24, .21], .075, .125)], ['cord', box([0, .16, .1], [.11, .104, .22], .01)],

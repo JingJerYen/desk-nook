@@ -16,6 +16,9 @@ export const T = {
   HOP_TIME: 0.3,
   HOP_HEIGHT: 0.17,
   HOP_PAUSE: 0.05,
+  WADDLE: 0.2, // how far the bear rocks to one side with each step
+  SLIDE_TIME: 0.5, // the duck gives a push and glides instead
+  SLIDE_LIFT: 0.35, // and its jumps for joy barely leave the desk
   CHASE_SPEEDUP: 1.45,
   TURN_SPEED: 9,
 
@@ -98,6 +101,19 @@ export const T = {
   LEAP_REACH: 0.42, // how far from the landing spot it can still jump for it
   DASH_SPEED: 2.1,
   LEAPS_TO_WIN: 3,
+
+  // bear: the hug
+  HUG_REACH: 0.62, // how far from its middle a finger still counts, in pet heights
+  HUG_MARKS: [8, 16, 30], // seconds: at the first it falls asleep, and each one gives wool
+
+  // duck: the belly slide
+  SLIDE_NEAR: 0.35, // the slowest flick goes this far
+  SLIDE_FAR: 2.3, // and the fastest this far
+  SLIDE_SLOWNESS: 0.42, // seconds for each pet height it covers
+  SLIDES_TO_WIN: 3,
+  POND_RADIUS: 0.42,
+  POND_NEAR: 0.8, // the pond turns up at least this far from it
+  POND_FAR: 1.65,
 
   // koala: focus time
   FOCUS_MINUTES: [5, 15, 25],

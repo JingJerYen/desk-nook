@@ -12,10 +12,12 @@ import { DESK_EDGE } from '../world/props';
 import type { Stage } from '../world/stage';
 import type { View } from '../world/view';
 import { Bath } from './bath';
+import { Embrace } from './embrace';
 import { Herd } from './herd';
 import { Hug, spareCup } from './hug';
 import { Leap } from './leap';
 import { Push } from './push';
+import { Slide } from './slide';
 import type { Cast, Trick } from './trick';
 import { Felting } from './felting';
 import type { PieceId, Stars } from '../core/pieces';
@@ -30,7 +32,7 @@ export class Director {
   private aim = (x: number, y: number): THREE.Ray => this.view.ray(x, y, new THREE.Ray()).applyMatrix4(this.stage.group.matrixWorld.clone().invert());
   private cast(): Cast {
     const { stage, sound, hud, view, store } = this, v = new THREE.Vector3(), pet = stage.pet!;
-    return { stage, pet, eye: stage.eye, hand: stage.hand, sound: (n, high) => (n === 'voice' ? sound.voice(pet.species, high) : sound.play(n)), hint: (t) => hud.setHint(t), toast: (t) => hud.toast(t), screen: (p) => view.toScreen(stage.group.localToWorld(v.copy(p))), won: (n) => store.trick(n), target: (p) => hud.target(p), clear: (w) => hud.clear(w), buzz: (ms) => void navigator.vibrate?.(ms) };
+    return { stage, pet, eye: stage.eye, hand: stage.hand, sound: (n, high) => (n === 'voice' ? sound.voice(pet.species, high) : sound.play(n)), hint: (t) => hud.setHint(t), toast: (t) => hud.toast(t), screen: (p) => view.toScreen(stage.group.localToWorld(v.copy(p))), desk: (x, y) => { const r = this.aim(x, y), k = -r.origin.y / r.direction.y; return k > 0 && k < 40 ? { x: r.origin.x + r.direction.x * k, z: r.origin.z + r.direction.z * k } : null; }, won: (n) => store.trick(n), target: (p) => hud.target(p), clear: (w) => hud.clear(w), buzz: (ms) => void navigator.vibrate?.(ms) };
   }
 
   begin(): void {
@@ -39,6 +41,8 @@ export class Director {
       case 'cat': if (ar) this.askEdge(); else this.run(new Push(this.cast(), DESK_EDGE, true)); break;
       case 'dog': this.run(new Leap(this.cast())); break;
       case 'guinea': this.playBag(); break;
+      case 'bear': this.run(new Embrace(this.cast())); break;
+      case 'duck': this.run(new Slide(this.cast())); break;
       case 'capybara': if (ar) this.askCup('在馬克杯外面畫一圈', '沒有杯子', (c, real) => this.soak(c ?? spareMug(), real)); else this.soak(spareMug(), false); break;
       case 'koala': this.hud.setHint('要一起專心多久？'); this.hud.panel(choices(T.FOCUS_MINUTES.map((m) => ({ text: `${m} 分鐘`, on: () => { this.minutes = m; this.hud.panel(); if (ar) this.askCup('在筆筒或杯子外面畫一圈', '沒有筆筒', (c, real) => this.hug(c ?? spareCup(), real)); else this.hug(spareCup(), false); } })))); break;
     }

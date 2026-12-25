@@ -72,7 +72,7 @@ export function makePiece(id: PieceId, f: Fit): Wearable {
   const m = MAKE[id](f), g = m.felt.group, slot = PIECE[id].slot; if (m.extra) g.add(...m.extra); g.name = id;
   if (id === 'bow') { const s = f.side; g.rotation.set(...s.turn); g.scale.setScalar(s.size); return { ...m.felt, move: m.move, bone: 'head', at: s.at }; }
   if (slot === 'head') { g.rotation.x = f.top.tilt; g.scale.setScalar(f.top.size); return { ...m.felt, move: m.move, bone: 'head', at: f.top.at }; }
-  if (slot === 'neck') { g.rotation.x = f.neck.tilt; return { ...m.felt, move: m.move, bone: 'body', at: f.neck.at }; }
+  if (slot === 'neck') { g.rotation.x = f.neck.tilt; g.scale.z = f.neck.oval ?? 1; return { ...m.felt, move: m.move, bone: 'body', at: f.neck.at }; }
   if (slot === 'back') { g.rotation.x = f.back.tilt; g.scale.setScalar(f.back.size); return { ...m.felt, move: m.move, bone: 'body', at: f.back.at }; }
   return { ...m.felt, move: m.move, bone: 'head', at: [0, 0, 0] };
 }

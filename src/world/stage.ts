@@ -1,6 +1,6 @@
 // The patch of desk where everything happens: the pet, its ball and bowl, and the rules between them.
 import * as THREE from 'three';
-import type { PetEvent, Surroundings } from '../pets/brain';
+import { slides, type PetEvent, type Surroundings } from '../pets/brain';
 import { Pet } from '../pets/pet';
 import type { Species } from '../pets/species';
 import type { Sfx } from '../audio/names';
@@ -68,7 +68,7 @@ export class Stage {
     const away = Math.atan2(-this.eye.x, -this.eye.z) - side, k = THREE.MathUtils.clamp((power - T.THROW_SLOW) / (T.THROW_FAST - T.THROW_SLOW), 0, 1), r = this.roam * (T.THROW_NEAR + (T.THROW_FAR - T.THROW_NEAR) * k); return { x: Math.sin(away) * r, z: Math.cos(away) * r };
   }
   /** The pet lays the ball at its feet; a moment later it is back in your hand. */
-  handBack(): void { const p = this.pet; if (!p) return; const { x, z, yaw } = p.brain; this.ball.rest(x + Math.sin(yaw) * 0.5, z + Math.cos(yaw) * 0.5); this.back = T.BALL_RETURN; }
+  handBack(): void { const p = this.pet; if (!p) return; const { x, z, yaw } = p.brain; const far = 0.5 + p.brain.nose; this.ball.rest(x + Math.sin(yaw) * far, z + Math.cos(yaw) * far); this.back = T.BALL_RETURN; }
   /** It answers at once, then comes running. False when it is too busy to. */
   call(): boolean { const p = this.pet; if (!p) return true; if (!p.brain.call({ x: this.eye.x, z: this.eye.z })) return false; p.anim.poke(); this.onSound('voice'); this.effects.burst('note', p.pose.x, p.height + 0.12, p.pose.z + 0.15, 2, 0.2); return true; }
   walkTo(x: number, z: number): void { if (Math.hypot(x, z) <= this.roam) this.pet?.brain.walkTo({ x, z }); }
@@ -77,7 +77,7 @@ export class Stage {
 
   private hear(e: PetEvent): void {
     const p = this.pet; if (!p) return; const { x, z } = p.brain, h = p.height;
-    if (e === 'picked') { this.ball.state = 'mouth'; this.onSound('squeak'); } if (e === 'land') this.onSound('land', 0.08, p.species === 'guinea' ? 1.3 : 1); if (e === 'ate' || e === 'greeted' || e === 'woke') this.onSound('voice'); if (e === 'fetched') this.onSound('voice', 0, 1.1);
+    if (e === 'picked') { this.ball.state = 'mouth'; this.onSound('squeak'); } if (e === 'land') { if (slides(p.species)) this.onSound('brush', 0.3, 1.2); else this.onSound('land', 0.08, p.species === 'guinea' ? 1.3 : 1); } if (e === 'ate' || e === 'greeted' || e === 'woke') this.onSound('voice'); if (e === 'fetched') this.onSound('voice', 0, 1.1);
     if (e === 'dropped') this.handBack();
     if (e === 'ate' && this.dish) { this.dish.gone = 0.001; this.effects.burst('heart', x, h + 0.1, z + 0.2, 4); }
     if (e === 'fetched') this.effects.burst('star', x, h + 0.1, z + 0.2, 5, 0.35);

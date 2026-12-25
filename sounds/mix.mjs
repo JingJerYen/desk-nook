@@ -38,6 +38,18 @@ export const SOUNDS = {
     'guinea-rise': [['guinea-rise', { from: 0.12, to: 0.56, rate: 1.1, ...fade, high: 500 }]],
     'guinea-wheek-soft': [['guinea-wheek', { from: 0.49, to: 0.78, rate: 0.92, ...fade, high: 500, clean: 3 }]],
   } },
+  'voice-bear': { loud: -12, takes: { // the same small hums as the koala's, played slower: a bigger chest
+    'bear-mm': [['cute-10', { rate: [[0, 1], [1, 1.45]], ...fade, clean: 3 }]],
+    'bear-oh': [['cute-03', { from: 0.1, to: 0.5, rate: 1.25, ...fade, clean: 3 }]],
+    'bear-mm-up': [['cute-06', { rate: [[0, 0.95], [1, 1.3]], ...fade, clean: 3 }]],
+    'bear-hum': [['cute-09', { rate: [[0, 1.05], [1, 1.25]], ...fade, clean: 3 }]],
+  } },
+  'voice-duck': { loud: -13, takes: { // real ducklings, slowed down until the peep is round instead of sharp
+    'duck-peep': [['duckling', { from: 0.03, to: 0.23, rate: 0.72, up: 0.01, down: 0.05, high: 900, clean: 3 }]],
+    'duck-peep-low': [['duckling', { from: 0.35, to: 0.55, rate: [[0, 0.55], [1, 0.72]], up: 0.01, down: 0.06, high: 700, clean: 3 }]],
+    'duck-kwa': [['duck', { from: 0.2, to: 0.38, rate: [[0, 0.95], [1, 1.3]], up: 0.01, down: 0.06, high: 350 }]],
+    'duck-quack': [['quack', { from: 0.02, to: 0.37, rate: [[0, 1.55], [1, 1.9]], up: 0.01, down: 0.06, high: 300 }]],
+  } },
   purr: { loud: -19, takes: { 'purr-cat': [['cat-purr', { from: 0.5, to: 6, rate: 1.1, high: 200, up: 0, down: 0, wrap: 0.5 }]] } },
   'purr-guinea': { loud: -19, takes: { 'purr-guinea': [['guinea-purr', { from: 0.12, to: 1.32, rate: 1.05, high: 200, up: 0, down: 0, wrap: 0.12 }]] } },
   tap: { loud: -21, takes: { tap: [['pop-small-in', { rate: 1.1 }]] } },

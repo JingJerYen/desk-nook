@@ -26,6 +26,11 @@ export function ghostCup(r: number, h: number): THREE.Mesh { const m = new THREE
 /** The desk as something solid, ending at a line: what drops off the far side disappears behind it. */
 export function ghostDesk(): THREE.Mesh { const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2).translate(0, -0.012, -7), new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); m.renderOrder = -5; return m; }
 export function water(r: number): THREE.Mesh { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#8fd0cf', roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.86 })); m.receiveShadow = true; return m; }
+/** A little felt pond to aim for: water, a rim, and a pale ring that marks the middle. */
+export function pond(r: number): THREE.Group {
+  const g = new THREE.Group(), flat = (geo: THREE.BufferGeometry, color: string, y: number) => { const m = feltMesh(geo, color, 0.018, 6); m.position.y = y; m.traverse((o) => { o.castShadow = false; }); g.add(m); };
+  flat(new THREE.CylinderGeometry(r, r, 0.012, 48), '#A9D3EA', 0.006); flat(new THREE.TorusGeometry(r, 0.03, 8, 60).rotateX(-Math.PI / 2).scale(1, 0.7, 1), '#6FA8DC', 0.014); flat(new THREE.TorusGeometry(r * 0.3, 0.014, 8, 40).rotateX(-Math.PI / 2).scale(1, 0.6, 1), '#FFF6E8', 0.016); return g;
+}
 export function hay(): THREE.Group {
   const g = new THREE.Group(); for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 0.018 * Math.sqrt(i), s = add(g, new THREE.CylinderGeometry(0.006, 0.008, 0.34 + (i % 5) * 0.03, 5).rotateZ(Math.PI / 2), mat(['#b7c46a', '#9aa84f', '#d2c878'][i % 3], 0.9), Math.cos(a) * r, 0.02 + (i % 6) * 0.014, Math.sin(a) * r); s.rotation.set(0, a * 0.35, (i % 7) * 0.05 - 0.15); } return g;
 }

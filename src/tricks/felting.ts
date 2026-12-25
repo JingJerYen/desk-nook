@@ -7,12 +7,12 @@ import { findSpots, type SpotOn } from '../craft/spots';
 import { ball, felt, glossy, paint, put, solid, type Felt } from '../pets/felt';
 import { FLAT } from '../pets/fit';
 import type { Pose } from '../pets/poses';
-import type { Species } from '../pets/species';
+import { isLow, type Species } from '../pets/species';
 import { strip } from '../pets/wardrobe';
 import { makePiece, type Wearable } from '../pets/wearables';
 import { T } from '../tuning';
 import type { Cast, Trick } from './trick';
-const ARM: Record<Species, [string, string]> = { cat: ['#f0a04b', '#fff6e8'], dog: ['#fff4e4', '#fff4e4'], koala: ['#a3aec4', '#a3aec4'], capybara: ['#b98556', '#6d4630'], guinea: ['#fff7ea', '#eeb0a4'] };
+const ARM: Record<Species, [string, string]> = { cat: ['#f0a04b', '#fff6e8'], dog: ['#fff4e4', '#fff4e4'], koala: ['#a3aec4', '#a3aec4'], capybara: ['#b98556', '#6d4630'], guinea: ['#fff7ea', '#eeb0a4'], bear: ['#8f9f58', '#b8946a'], duck: ['#ffdf86', '#b88d59'] };
 const PALE = new THREE.Color('#ffffff'), TAN = new THREE.Color('#EFA877'); // loose wool looks paler than the piece, except on white
 const TOP = 0.17, PET_Z = -0.78, SHOULDER = new THREE.Vector3(-0.12, 0.34, PET_Z + 0.16); // mat height, where the pet sits, where its arm begins
 /** How each kind of piece lies on the mat: height above it and lean towards the player. */
@@ -21,7 +21,7 @@ export class Felting implements Trick {
   readonly bench: Bench; phase: 'work' | 'done' = 'work'; private set = new THREE.Group(); private holder = new THREE.Group(); private piece: Wearable; private spots: SpotOn[];
   private lumps: { f: Felt; tuft: Tuft | null; wob: number }[] = []; private needle = new THREE.Group(); private arm = new THREE.Group(); private forearm: THREE.Group; private armOut = 0; private stabT = 1; private bump = 0; private seat: { x: number; y: number; z: number }; private firm = 0; private t = 0; private sulk = 0; private told = 0; private v = new THREE.Vector3(); private to = new THREE.Vector3();
   constructor(private c: Cast, readonly id: PieceId, private onTick: (firm: number, neat: number) => void, private onDone: (stars: Stars) => void) {
-    this.seat = { x: 0, y: c.pet.species === 'guinea' ? 0.25 : 0, z: PET_Z }; // a guinea pig needs a cushion to see over the mat
+    this.seat = { x: 0, y: isLow(c.pet.species) ? 0.25 : 0, z: PET_Z }; // the low ones need a cushion to see over the mat
     const st = c.stage, pad = solid(new RoundedBoxGeometry(1.16, TOP, 0.92, 4, 0.05), new THREE.MeshStandardMaterial({ color: '#C99F72', roughness: 0.95 })); pad.receiveShadow = true; pad.position.set(0, TOP / 2, 0.06); this.set.add(pad, this.holder); st.group.add(this.set);
     this.piece = makePiece(id, FLAT); const slot = PIECE[id].slot, [up, lean] = id === 'bow' ? [0.14, -0.7] : LIE[slot], box = new THREE.Box3().setFromObject(this.piece.group), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), big = Math.min(T.CRAFT_SIZE, 0.92 / size.x, 0.8 / Math.max(size.y, size.z)); // fit the mat whatever the shape
     this.piece.group.position.sub(new THREE.Vector3(mid.x, slot === 'head' && id !== 'bow' ? 0 : mid.y, mid.z)); const tilt = new THREE.Group(); tilt.rotation.x = lean; tilt.scale.setScalar(big); tilt.add(this.piece.group); this.holder.add(tilt); this.holder.position.set(0, TOP + up, 0.08);

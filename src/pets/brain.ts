@@ -18,15 +18,19 @@ export type PetEvent = 'land' | 'ate' | 'fetched' | 'greeted' | 'melted' | 'pick
 export interface Cue { pose: Pose; time: number; goal: (Spot & { stop: number; speed: number }) | null; there: boolean; face: Spot | null; at: (Spot & { y: number }) | null }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** How often each species picks an idle quirk: wander about, hop on the spot, or just sit. */
-const QUIRK: Record<Species, { wander: number; popcorn: number }> = { cat: { wander: .45, popcorn: .05 }, dog: { wander: .5, popcorn: .3 }, koala: { wander: .15, popcorn: 0 }, capybara: { wander: .2, popcorn: 0 }, guinea: { wander: .45, popcorn: .45 } };
-/** Jumps for joy when called. The other two are glad in a calmer way. */
-const GLAD_JUMPS: Record<Species, number> = { cat: 1, dog: 3, koala: 0, capybara: 0, guinea: 4 };
+const QUIRK: Record<Species, { wander: number; popcorn: number }> = { cat: { wander: .45, popcorn: .05 }, dog: { wander: .5, popcorn: .3 }, koala: { wander: .15, popcorn: 0 }, capybara: { wander: .2, popcorn: 0 }, guinea: { wander: .45, popcorn: .45 }, bear: { wander: .3, popcorn: .15 }, duck: { wander: .25, popcorn: .1 } };
+/** Jumps for joy when called. The others are glad in a calmer way. */
+const GLAD_JUMPS: Record<Species, number> = { cat: 1, dog: 3, koala: 0, capybara: 0, guinea: 4, bear: 2, duck: 0 };
+/** How much further than the others it reaches ahead: the bear sits with its legs out, the duck lies down. */
+const REACH: Partial<Record<Species, number>> = { bear: 0.12, duck: 0.28 };
+/** Goes about on its belly: a push and a glide instead of a hop. */
+export const slides = (s: Species): boolean => s === 'duck';
 
 export class Brain {
   x = 0; z = 0; yaw = 0; y = 0;
   mood: Mood = 'idle';
   moodTime = 0;
-  hop: { fx: number; fz: number; tx: number; tz: number; t: number; time: number } | null = null;
+  hop: { fx: number; fz: number; tx: number; tz: number; t: number; time: number; lift: number } | null = null;
   /** Only means something while the mood is 'act'. */
   readonly cue: Cue = { pose: 'stand', time: 0, goal: null, there: false, face: null, at: null };
   private target: Spot = { x: 0, z: 0 };
@@ -36,6 +40,9 @@ export class Brain {
   /** Seconds of petting so far, and how long ago the hand last moved. */
   private bliss = 0; private alone = 99;
   private snug = false; private arrived = false;
+  /** Extra room it needs in front of itself. */
+  get nose(): number { return REACH[this.species] ?? 0; }
+  private get spring(): number { return slides(this.species) ? T.SLIDE_LIFT : 1; }
   constructor(readonly species: Species, private emit: (e: PetEvent) => void, private rnd: () => number = Math.random) {}
 
   private enter(m: Mood): void { this.mood = m; this.moodTime = 0; if (m !== 'idle') this.still = 0; if (m !== 'sleep') this.snug = false; }
@@ -76,17 +83,17 @@ export class Brain {
       case 'walk': if (this.approach(this.target, 0.05, dt)) this.rest(); break;
       case 'greet':
         if (!this.arrived) { if (w.roam && this.moodTime < T.CALL_PATIENCE && !this.approach(this.target, 0.15, dt, T.CALL_SPEED)) break; if (this.face(w.viewer, dt)) { this.arrived = true; this.moodTime = 0; } break; }
-        this.face(w.viewer, dt); this.y = Math.abs(Math.sin((this.moodTime / T.GREET_TIME) * Math.PI * GLAD_JUMPS[this.species])) * T.HAPPY_JUMP * 0.8;
+        this.face(w.viewer, dt); this.y = Math.abs(Math.sin((this.moodTime / T.GREET_TIME) * Math.PI * GLAD_JUMPS[this.species])) * T.HAPPY_JUMP * 0.8 * this.spring;
         if (this.moodTime > T.GREET_TIME) { this.y = 0; this.emit('greeted'); this.enter('happy'); } break;
       case 'cuddle':
         this.face(w.viewer, dt * 0.5); if (this.bliss > T.DOZE_AFTER) { this.enter('sleep'); this.snug = true; } else if (this.alone > T.CUDDLE_STAY) { this.wake(); this.bounce(); } break;
       case 'chase':
         if (!w.ball) { this.rest(); break; }
-        if (this.approach(w.ball, 0.36, dt, T.CHASE_SPEEDUP) && w.ball.resting) { this.emit('picked'); const d = Math.hypot(w.viewer.x, w.viewer.z) || 1; this.target = { x: (w.viewer.x / d) * 0.9, z: (w.viewer.z / d) * 0.9 }; this.enter('carry'); } break;
+        if (this.approach(w.ball, 0.36 + this.nose, dt, T.CHASE_SPEEDUP) && w.ball.resting) { this.emit('picked'); const d = Math.hypot(w.viewer.x, w.viewer.z) || 1; this.target = { x: (w.viewer.x / d) * 0.9, z: (w.viewer.z / d) * 0.9 }; this.enter('carry'); } break;
       case 'carry': if (this.approach(this.target, 0.12, dt) && this.face(w.viewer, dt)) { this.emit('dropped'); this.emit('fetched'); this.enter('happy'); } break;
-      case 'toBowl': if (!w.bowl) this.rest(); else if (this.approach(w.bowl, 0.5, dt)) this.enter('eat'); break;
+      case 'toBowl': if (!w.bowl) this.rest(); else if (this.approach(w.bowl, 0.5 + this.nose, dt)) this.enter('eat'); break;
       case 'eat': if (this.moodTime > T.EAT_TIME) { this.emit('ate'); this.enter('happy'); } break;
-      case 'happy': this.y = Math.abs(Math.sin((this.moodTime / T.HAPPY_TIME) * Math.PI * 2)) * T.HAPPY_JUMP; if (this.moodTime > T.HAPPY_TIME) { this.y = 0; this.emit('land'); this.rest(); } break;
+      case 'happy': this.y = Math.abs(Math.sin((this.moodTime / T.HAPPY_TIME) * Math.PI * 2)) * T.HAPPY_JUMP * this.spring; if (this.moodTime > T.HAPPY_TIME) { this.y = 0; this.emit('land'); this.rest(); } break;
       case 'sleep': break;
       case 'act': this.follow(dt); break;
     }
@@ -118,10 +125,10 @@ export class Brain {
     if (!this.face(p, dt)) return false;
     const step = Math.min(T.HOP_LENGTH, d - stop); this.startHop(this.x + (dx / d) * step, this.z + (dz / d) * step, speed); return false;
   }
-  private startHop(tx: number, tz: number, speed: number): void { this.hop = { fx: this.x, fz: this.z, tx, tz, t: 0, time: T.HOP_TIME / speed }; }
+  private startHop(tx: number, tz: number, speed: number): void { const glide = slides(this.species) && Math.hypot(tx - this.x, tz - this.z) > 0.001; this.hop = { fx: this.x, fz: this.z, tx, tz, t: 0, time: (glide ? T.SLIDE_TIME : T.HOP_TIME) / speed, lift: glide ? 0 : this.spring }; }
   private advanceHop(dt: number): void {
     const h = this.hop!; h.t = Math.min(1, h.t + dt / h.time);
-    this.x = h.fx + (h.tx - h.fx) * h.t; this.z = h.fz + (h.tz - h.fz) * h.t; this.y = 4 * h.t * (1 - h.t) * T.HOP_HEIGHT;
+    const u = h.lift ? h.t : 1 - (1 - h.t) ** 1.8; this.x = h.fx + (h.tx - h.fx) * u; this.z = h.fz + (h.tz - h.fz) * u; this.y = 4 * h.t * (1 - h.t) * T.HOP_HEIGHT * h.lift;
     if (h.t >= 1) { this.y = 0; this.hop = null; this.pause = T.HOP_PAUSE; this.emit('land'); }
   }
 }

@@ -33,15 +33,16 @@ export function encodePet(m: Mesh, fur: number[], cloth: number[] = []): Uint8Ar
   new Int16Array(b, L.pos, n * 3).set(m.pos.map((v) => Math.round(v * Q))); new Int8Array(b, L.nor, n * 3).set(m.nor.map((v) => Math.round(v * 127)));
   new Uint8Array(b, L.col, n * 3).set(m.col.map((v) => Math.round(v * 255))); new Uint8Array(b, L.bone, n * 4).set(m.bone);
   new Uint8Array(b, L.weight, n * 4).set(quantiseWeights(m.weight)); new Uint8Array(b, L.fur, n).set(fur.map((v) => Math.round(v * 255))); new Uint16Array(b, L.idx, m.idx.length).set(m.idx);
-  new Uint8Array(b, L.size, cloth.length).set(cloth.map((v) => Math.round(v * 255)));
+  new Uint8Array(b, L.size, cloth.length).set(cloth.map((_, i) => Math.round(Math.round(cloth[(i % n) * 4 + Math.floor(i / n)] * 24) * (255 / 24)))); // one fabric after another, in few steps, so it packs small
   return new Uint8Array(b);
 }
+const weave = (planes: Uint8Array, n: number): Uint8Array => planes.map((_, i) => planes[(i % 4) * n + (i >> 2)]);
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export function decodePet(b: ArrayBuffer): PetBuffers {
   const [n, m] = new Uint32Array(b, 0, 2), L = layout(n, m);
   return {
     pos: Float32Array.from(new Int16Array(b, L.pos, n * 3), (v) => v / Q), nor: new Int8Array(b, L.nor, n * 3), col: Float32Array.from(new Uint8Array(b, L.col, n * 3), (v) => toLinear(v / 255)),
     bone: new Uint8Array(b, L.bone, n * 4), weight: new Uint8Array(b, L.weight, n * 4), fur: new Uint8Array(b, L.fur, n), idx: new Uint16Array(b, L.idx, m),
-    cloth: b.byteLength > L.size ? new Uint8Array(b, L.size, n * 4) : undefined,
+    cloth: b.byteLength > L.size ? weave(new Uint8Array(b, L.size, n * 4), n) : undefined,
   };
 }

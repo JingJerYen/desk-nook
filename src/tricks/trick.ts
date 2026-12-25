@@ -13,6 +13,8 @@ export interface Cast {
   toast(text: string): void;
   /** Stage-space point to screen pixels. */
   screen(p: THREE.Vector3): { x: number; y: number } | null;
+  /** Where a finger points on the desk top; null above the horizon. */
+  desk(x: number, y: number): { x: number; z: number } | null;
   /** A ring that says "touch here"; null takes it away. */
   target(p: { x: number; y: number } | null): void;
   /** The player did it: sticker and diary. May be called again with a better number. */

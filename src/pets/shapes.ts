@@ -1,6 +1,7 @@
-// The five original pets as sculpting recipes. Front is +z, feet at y = 0, about 1 unit tall.
+// Pets as sculpting recipes; the bear and the duck have a file of their own. Front is +z, feet at y = 0, about 1 unit tall.
 import { box, cone, ell, type Paint, type Shape, type V3 } from './sdf';
 import type { ClothLook, Fabric } from './cloth';
+import { bear, duck } from './bear-duck';
 import type { Species } from './species';
 
 export interface Face {
@@ -109,4 +110,4 @@ const guinea = (): Recipe => {
     pivots: { head: [0, .28, .02], ear: [.2, .5, .08], tail1: [0, .2, -.4], tail2: [0, .2, -.45], arm: [.13, .09, .2], leg: [.17, .09, -.2] },
   };
 };
-export const RECIPES: Record<Species, () => Recipe> = { cat, dog, koala, capybara, guinea };
+export const RECIPES: Record<Species, () => Recipe> = { cat, dog, koala, capybara, guinea, bear, duck };

@@ -7,7 +7,7 @@ import { add, mat } from './toys';
 /** `bites` vanish one after another, first to last; everything else in the group stays until the dish is cleared. The front faces +z. */
 export interface Meal { group: THREE.Group; bites: THREE.Object3D[]; crumb: string }
 type V3 = [number, number, number];
-const { PI, sin, cos, abs, hypot } = Math, FUR = 0.011, LAYERS = 6;
+const { PI, sin, cos, abs, hypot, min, max } = Math, FUR = 0.011, LAYERS = 6;
 const lathe = (p: [number, number][]) => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 40);
 const piece = (...parts: THREE.BufferGeometry[]): THREE.Group => felt(parts, FUR, LAYERS).group;
 const at = (o: THREE.Object3D, p: V3, turn: V3 = [0, 0, 0]): THREE.Object3D => { o.position.set(...p); o.rotation.set(...turn); return o; };
@@ -63,7 +63,25 @@ function carrots(g: THREE.Group): THREE.Object3D[] {
   }
   return [...bites, leaf];
 }
-const MENU: Record<Species, [(g: THREE.Group) => THREE.Object3D[], string]> = { cat: [fish, '#8AA9C4'], dog: [meat, '#B5613A'], koala: [leaves, '#8FC2A2'], capybara: [melon, '#F0605A'], guinea: [carrots, '#F28C35'] };
+/** Two roast sweet potatoes on brown paper, the front one half peeled. The paper stays. */
+function sweet(g: THREE.Group): THREE.Object3D[] {
+  const paper = new THREE.PlaneGeometry(0.62, 0.44, 14, 10).rotateX(-PI / 2), p = paper.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, 0.008 + 0.6 * max(0, hypot(x / 0.31, z / 0.22) - 0.8) ** 2 * 0.22 + 0.006 * sin(x * 31 + z * 17)); } paper.computeVertexNormals(); const sheet = add(g, paper, mat('#D8B383', 0.95)); (sheet.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide; (sheet.material as THREE.MeshStandardMaterial).flatShading = true;
+  const L = 0.4, round = (u: number) => 0.016 + 0.086 * sin(PI * min(1, u * 0.96 + 0.04)) ** 0.62, skin = (y: number, x: number) => (sin(y * 90 + sin(x * 40) * 2) > 0.86 ? '#6E3540' : '#96505A'), bites: THREE.Object3D[] = [];
+  for (const [peeled, x, z, turn] of [[1, -0.01, 0.075, 0.14], [0, 0.03, -0.095, -0.2]]) {
+    const o = at(new THREE.Group(), [x, 0.098, z], [0, turn, 0]); g.add(o);
+    for (const s of slices(L, round, 4, (px, py, pz) => (peeled && pz * 0.62 - px * 0.78 > 0.052 + 0.014 * sin(py * 70 + pz * 60) && py > 0.06 && py < 0.33 ? '#F6B53C' : skin(py, px)), '#F9C453')) { const b = piece(s.rotateZ(-PI / 2).translate(-L / 2, 0, 0)); o.add(b); bites.push(b); }
+  }
+  return [...bites.slice(4), ...bites.slice(0, 4)];
+}
+/** An open pod with a row of round peas, and a few that rolled out. The pod is left lying there. */
+function peas(g: THREE.Group): THREE.Object3D[] {
+  add(g, lathe([[0, 0], [0.2, 0], [0.235, 0.012], [0.262, 0.036], [0.25, 0.042], [0.2, 0.022], [0, 0.018]]), mat('#F7EBD3', 0.35)).scale.x = 1.12;
+  const pod = at(new THREE.Group(), [0, 0.03, -0.035], [0, 0.12, 0]); g.add(pod); const half = (s: number) => { const b = ball(0.25, 0.062, 0.072, 26), q = b.attributes.position; for (let i = 0; i < q.count; i++) { const z = q.getZ(i), y = q.getY(i); q.setZ(i, s * abs(z) + s * 0.012); if (y > 0) q.setY(i, y * 0.25); q.setY(i, q.getY(i) + abs(z) * 0.75); } b.computeVertexNormals(); return paint(b, (_x, y) => (y > 0.045 ? '#B9DE85' : '#7DBB55'), 0.7); };
+  pod.add(at(piece(half(1), half(-1), paint(rope([[-0.24, 0.02, 0], [-0.29, 0.035, 0.01], [-0.32, 0.06, 0.03]], 0.011), '#5F9E45'), ...[0, 2.1, 4.2].map((a) => paint(put(ball(0.03, 0.008, 0.013), [-0.245 + 0.018 * cos(a), 0.03, 0.022 * sin(a)], [0, a, 0]), '#6BAA58'))), [0, 0.035, 0]));
+  const pea = (r: number, x: number, y: number, z: number, col: string) => { const o = at(piece(paint(ball(r, r, r, 18), col), paint(put(ball(r * 0.12), [r * 0.45, r * 0.75, r * 0.45]), '#DDF0B4', 0.4)), [x, y, z]); g.add(o); return o; };
+  const row = [-0.15, -0.078, 0, 0.078, 0.15].map((x, i) => pea(0.044 - abs(x) * 0.05, x, 0.108, -0.035 - x * 0.12, i % 2 ? '#8CCB5A' : '#9BD768')), loose = [[-0.1, 0.1], [0.045, 0.125], [0.15, 0.085]].map(([x, z]) => pea(0.037, x, 0.052, z, '#93D060')); return [...loose, ...row];
+}
+const MENU: Record<Species, [(g: THREE.Group) => THREE.Object3D[], string]> = { cat: [fish, '#8AA9C4'], dog: [meat, '#B5613A'], koala: [leaves, '#8FC2A2'], capybara: [melon, '#F0605A'], guinea: [carrots, '#F28C35'], bear: [sweet, '#F6B53C'], duck: [peas, '#93D060'] };
 export function meal(s: Species): Meal { const group = new THREE.Group(), [make, crumb] = MENU[s]; return { group, bites: make(group), crumb }; }
 /** `k` runs from 0, untouched, to 1, finished. Each bite goes quickly, so the food visibly gets less with every munch. */
 export function nibble(m: Meal, k: number): void { m.bites.forEach((b, i) => { const left = Math.min(1, Math.max(0, (i + 1 - k * m.bites.length) * 3)); b.visible = left > 0; b.scale.setScalar(Math.max(0.01, left)); }); }

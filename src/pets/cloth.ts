@@ -1,5 +1,6 @@
 // Sewn clothes that belong to a pet's own body: corduroy, plaid, a vest and sleeves, drawn per pixel so seams stay crisp, plus buttons.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { V3 } from './sdf';
 
 /** One channel per fabric, in this order, stored per vertex by the bake. 'wool' cuts a hole back to the pet's own coat. */
@@ -35,13 +36,12 @@ export function sew(m: THREE.MeshStandardMaterial, look: ClothLook): THREE.MeshS
   return m;
 }
 
-/** Round, two-holed buttons sewn on at rest-pose positions. */
+/** Round, two-holed buttons sewn on at rest-pose positions. One mesh for the buttons, one for the thread. */
 export function buttons(at: V3[], r: number, color: string): THREE.Group {
-  const g = new THREE.Group(), shiny = new THREE.MeshPhysicalMaterial({ color, roughness: 0.25, clearcoat: 1 }), hole = new THREE.MeshStandardMaterial({ color: '#d9c9a8', roughness: 1 });
+  const g = new THREE.Group(), discs: THREE.BufferGeometry[] = [], thread: THREE.BufferGeometry[] = [];
   for (const [x, y, z] of at) {
-    const b = new THREE.Group(), disc = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.012, 28).rotateX(Math.PI / 2), shiny), rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.86, r * 0.17, 10, 28), shiny); rim.position.z = 0.007; b.add(disc, rim);
-    for (const s of [1, -1]) { const h = new THREE.Mesh(new THREE.SphereGeometry(r * 0.13, 10, 8), hole); h.position.set(s * r * 0.28, 0, 0.007); b.add(h); }
-    b.position.set(x, y, z + 0.008); g.add(b);
+    discs.push(new THREE.CylinderGeometry(r, r, 0.012, 24).rotateX(Math.PI / 2).translate(x, y, z + 0.008), new THREE.TorusGeometry(r * 0.86, r * 0.17, 8, 24).translate(x, y, z + 0.015));
+    for (const s of [1, -1]) thread.push(new THREE.SphereGeometry(r * 0.13, 8, 6).translate(x + s * r * 0.28, y, z + 0.015));
   }
-  return g;
+  g.add(new THREE.Mesh(mergeGeometries(discs), new THREE.MeshStandardMaterial({ color, roughness: 0.22 })), new THREE.Mesh(mergeGeometries(thread), new THREE.MeshStandardMaterial({ color: '#d9c9a8', roughness: 1 }))); return g;
 }

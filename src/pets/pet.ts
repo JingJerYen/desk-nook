@@ -11,10 +11,10 @@ import { Face } from './face';
 import { decodePet, type PetMeta } from './format';
 import { furMaterial, furUniforms, instanced, skinMaterial } from './fur';
 import { BoneRig } from './rig';
-import type { Species } from './species';
+import { HEIGHT, type Species } from './species';
 
 /** Rough head and body balls used for touch, in rest-pose coordinates: [y, z, radius]. */
-const TOUCH: Record<'tall' | 'low', number[][]> = { tall: [[0.66, 0.03, 0.38], [0.27, 0, 0.3]], low: [[0.36, 0.14, 0.3], [0.27, -0.16, 0.31]] };
+const TALL = [[0.66, 0.03, 0.38], [0.27, 0, 0.3]], TOUCH: Record<Species, number[][]> = { cat: TALL, dog: TALL, koala: TALL, capybara: TALL, guinea: [[0.36, 0.14, 0.3], [0.27, -0.16, 0.31]], bear: TALL, duck: [[0.26, 0.2, 0.32], [0.2, -0.22, 0.33]] };
 
 export class Pet {
   readonly root = new THREE.Group();
@@ -51,7 +51,7 @@ export class Pet {
     for (const m of [skin, coat]) { m.frustumCulled = false; m.bind(rig.skeleton, eye); this.body.add(m); }
     const face = new Face(meta, species); rig.attach('head', face.group); if (meta.buttons && meta.cloth) rig.attach('body', buttons(meta.buttons.at, meta.buttons.r, meta.cloth.button)); this.clothes = new Wardrobe(species, rig, fitFor(species, meta));
     rig.attach('head', this.mouth, 0, meta.mouth.y - 0.06, meta.mouth.z + T.BALL_RADIUS * 0.75);
-    this.height = species === 'guinea' ? 0.68 : 1; this.root.add(this.body);
+    this.height = HEIGHT[species]; this.root.add(this.body);
     this.anim = new Animator(rig, face, this.body);
     this.brain = new Brain(species, (e) => { if (e === 'land') this.anim.land(); onEvent(e); });
   }
@@ -74,7 +74,7 @@ export class Pet {
   /** Distance along a stage-space ray to the pet's body, or null when it misses. */
   hit(ray: THREE.Ray): number | null {
     this.body.updateMatrix(); const r = ray.clone().applyMatrix4(this.root.matrix.clone().invert()), s = new THREE.Sphere(), p = new THREE.Vector3(); let best: number | null = null;
-    for (const [y, z, rad] of TOUCH[this.species === 'guinea' ? 'low' : 'tall']) { s.set(new THREE.Vector3(0, y, z).applyMatrix4(this.body.matrix), rad * 1.08); if (r.intersectSphere(s, p)) { const d = p.distanceTo(r.origin); best = best === null ? d : Math.min(best, d); } }
+    for (const [y, z, rad] of TOUCH[this.species]) { s.set(new THREE.Vector3(0, y, z).applyMatrix4(this.body.matrix), rad * 1.08); if (r.intersectSphere(s, p)) { const d = p.distanceTo(r.origin); best = best === null ? d : Math.min(best, d); } }
     return best;
   }
   /** Hang something on its head, in rest-pose coordinates. */
