@@ -63,7 +63,7 @@ export class Director {
     if (!out) this.hud.play(true, this.store.nameOf(pet.species), '取消'); this.choosing = true; this.hud.setHint(out ? '換哪一件？' : '要擺哪一件？'); this.hud.panel(drawer(list, (id) => this.bring(id)));
   }
   private bring(id: FurnitureId): void {
-    const pet = this.stage.pet!, e = this.stage.eye, piece = furniture(id); let lit = false; this.trick?.dispose(); this.trick = this.stage.trick = null; if (pet.brain.mood === 'sleep') pet.brain.wake(); this.choosing = false; this.hud.play(true, this.store.nameOf(pet.species), '收起來'); this.hud.setHint(''); piece.layers(Math.max(3, Math.round((T.HOME_LAYERS * this.layers()) / T.FUR_LAYERS_MAX))); this.stage.group.add(piece.group);
+    const pet = this.stage.pet!, e = this.stage.eye, piece = furniture(id); let lit = false; this.trick?.dispose(); this.trick = this.stage.trick = null; if (pet.brain.mood === 'sleep') pet.brain.wake(); this.choosing = false; this.hud.play(true, this.store.nameOf(pet.species), '收起來'); this.hud.setHint(''); piece.layers(Math.max(3, Math.round((T.HOME_LAYERS * this.layers()) / T.FUR_LAYERS_MAX))); this.stage.group.add(piece.group); this.stage.clearDish(); // it takes the middle of the desk
     const ground: Ground = { x: 0, z: 0, turn: Math.atan2(e.x, e.z) }; piece.group.rotation.y = ground.turn; const more = FURNITURE.filter((f) => this.store.basket.stars(f)).length > 1;
     this.run(new Lounge(this.cast(), piece, ground, { home: false, lit: () => lit, light: (on) => { lit = on; }, used: () => this.store.used(id), swap: () => this.furnish() }), more ? { icon: 'sofa', text: '換一件' } : undefined);
   }

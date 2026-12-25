@@ -173,6 +173,7 @@ export const T = {
   ROOM_BELOW_PART: 0.455, // but never more than this part of a short screen
   VISIT_WIDTH: 1.75, // while it uses a piece, the view moves over to it
   VISIT_SIDE: 0.8, // this much of the way, so that the rug stays in sight
+  VISIT_EDGE: 0.42, // or further, so that the pet is never nearer to the edge than this
   ARRANGE_WIDTH: 2.9, // arranging shows the whole floor
   ARRANGE_ABOVE_PX: 60,
   ARRANGE_FLOOR_PX: 90, // floor left free between the rug and the drawer

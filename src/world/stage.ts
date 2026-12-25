@@ -89,7 +89,7 @@ export class Stage {
     if (e === 'greeted') this.effects.burst('heart', x, h + 0.1, z + 0.2, 2);
     this.onEvent(e);
   }
-  private clearDish(): void { if (!this.dish) return; discard(this.dish.group); this.dish = null; }
+  clearDish(): void { if (!this.dish) return; discard(this.dish.group); this.dish = null; }
 
   step(dt: number): void {
     this.trick?.step(dt); this.pet?.step(dt, this.around); this.ball.step(dt, this.roam);

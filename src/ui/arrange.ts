@@ -21,7 +21,7 @@ export function arrangeSide(store: Store, go: { make: (id: FurnitureId) => void;
     detail() {
       if (!picked) return [h('p', { cls: 'tip' }, done ? `擺好了！回小窩點一下${FURNISHING[done].name}，${store.nameOf(store.active)}會過去玩` : FURNITURE.some((id) => b.stars(id)) ? '點一件，再點地上的圈圈擺下去' : '點一件家具，看看要幾顆毛球')];
       const id = picked, n = b.stars(id), make = () => go.make(id), spot = room.where(id), { name, note } = FURNISHING[id]; if (!n) return toMake(store, id, make);
-      if (!spot) return [about(name, stars(n), '做好了，點地上的圈圈放下去'), again(store, id, make) ?? h('span')];
+      if (!spot) return [about(name, stars(n), '做好了，點地上的圈圈放下去'), h('div', { cls: 'acts' }, again(store, id, make))];
       return [about(name, stars(n), note), h('div', { cls: 'acts' }, act('收起來', () => { room.take(id); go.changed(); }), again(store, id, make))];
     },
     aim(screen) { for (const [spot, el] of shown) { const a = screen(spot, -HALF), c = screen(spot, HALF); el.hidden = !a || !c; if (!a || !c) continue; const w = Math.round(c.x - a.x); el.style.width = `${w}px`; el.style.transform = `translate(${Math.round(a.x)}px, ${Math.round((a.y + c.y) / 2 - w * 0.135)}px)`; } },

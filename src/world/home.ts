@@ -37,7 +37,7 @@ export class Home {
     this.drawn = ''; const id = this.plan.hung; if (id !== this.photo) { this.photo = id; if (!id) this.room.hang(null); else void this.fetch(id); }
   }
   private async fetch(id: number): Promise<void> {
-    const shot = await onePhoto(id).catch(() => null); if (this.photo !== id) return; if (!shot?.small) { this.photo = null; this.room.hang(null); return; }
+    const shot = await onePhoto(id).catch(() => undefined); if (this.photo !== id) return; if (shot === null) { this.plan.hang(null); return; } if (!shot?.small) { this.photo = null; this.room.hang(null); return; } // null: it is no longer in the album
     const t = new THREE.Texture(await createImageBitmap(shot.small, { imageOrientation: 'flipY' })); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; if (this.photo === id) this.room.hang(t);
   }
   /** Fewer layers of wool when the phone is struggling. */

@@ -30,7 +30,8 @@ export class Lounge implements Trick {
   private go(p: Phase): void { this.phase = p; this.t = 0; }
   private look(a: number): { x: number; z: number } { const yaw = this.ground.turn + a; this.face.x = this.at.x + Math.sin(yaw) * 9; this.face.z = this.at.z + Math.cos(yaw) * 9; return this.face; }
   private settle(): void { this.go('stay'); this.quiet = 0; this.pose = null; this.play.enter(); this.c.hint(this.play.hint); }
-  /** Between the pet and its piece, from side to side. */
+  /** Where the pet sits, from side to side, and the point between it and its piece. */
+  get sits(): number { return this.at.x; }
   get middle(): number { return (this.at.x + this.ground.x) / 2; }
   get away(): boolean { return this.phase === 'out' || this.phase === 'back'; }
   /** Up and back to the rug. On the desk it only gets up when the piece is put away. */

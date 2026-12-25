@@ -23,12 +23,12 @@ export class Household {
   jump(): void { this.cut = true; this.now = ''; }
   private look(s: Showing): Look {
     const any = this.store.room.any || !!this.store.room.hung, v = this.visit, low = Math.min(T.ROOM_BELOW_PX, innerHeight * T.ROOM_BELOW_PART); if (s.side === 'wear') return { wide: T.NOOK_WIDTH, side: 0, above: T.DRESS_ABOVE_PX, below: s.drawer }; if (s.side === 'floor') return { wide: T.ARRANGE_WIDTH, side: 0, above: T.ARRANGE_ABOVE_PX, below: s.drawer + T.ARRANGE_FLOOR_PX };
-    if (v && !v.away) return { wide: T.VISIT_WIDTH, side: T.VISIT_SIDE * v.middle, above: T.NOOK_ABOVE_PX, below: low }; return { wide: this.focusing ? T.NOOK_WIDTH_FOCUS : any ? T.ROOM_WIDTH : T.NOOK_WIDTH, side: 0, above: T.NOOK_ABOVE_PX, below: any ? low : T.NOOK_BELOW_PX };
+    if (v && !v.away) { const near = T.VISIT_WIDTH / 2 - T.VISIT_EDGE; return { wide: T.VISIT_WIDTH, side: Math.max(v.sits - near, Math.min(v.sits + near, T.VISIT_SIDE * v.middle)), above: T.NOOK_ABOVE_PX, below: low }; } return { wide: this.focusing ? T.NOOK_WIDTH_FOCUS : any ? T.ROOM_WIDTH : T.NOOK_WIDTH, side: 0, above: T.NOOK_ABOVE_PX, below: any ? low : T.NOOK_BELOW_PX };
   }
 
   /** Sends the pet to a piece. `own` is its own idea, `already` finds it there. */
   send(spot: SpotId, own = false, already = false): void {
-    const { store, director, home } = this, piece = home.piece(spot), v = this.visit; if (!piece || this.focusing) return; if (v) { if (v.piece === piece && !v.away) return; this.next = spot; v.leave(); return; } if (director.active) return;
+    const { store, director, home } = this, piece = home.piece(spot), v = this.visit; if (!piece || this.focusing) return; if (v) { if (v.piece === piece && !v.away) return; this.next = spot; v.leave(); return; } if (director.active) return; this.next = null;
     if (!own && !store.room.known) store.room.known = true; this.at = spot; const night = isNight() && piece.id === 'donut';
     director.visit(piece, groundOf(piece.id, spot), { home: true, already, stay: night ? undefined : own ? T.VISIT_STAY_OWN : T.VISIT_STAY, lit: () => store.room.lit, light: (on) => { store.room.lit = on; }, used: () => store.used(piece.id), done: () => { this.fetch(); const n = this.next; this.next = null; if (n) this.send(n); } }, (t) => this.go.hint(t));
   }

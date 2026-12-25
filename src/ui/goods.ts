@@ -14,15 +14,20 @@ export const act = (text: string, on: () => void): HTMLElement => h('button', { 
 
 /** What it takes, how much of that you have, and what the card says about it. */
 export function price(store: Store, id: GoodId): { tag: HTMLElement; short: [Wool, number][]; missing: string } {
-  const b = store.basket, cost = b.cost(id), again = b.stars(id) > 0, short = cost.filter(([w, k]) => b.wool(w) < k).map(([w, k]) => [w, k - b.wool(w)] as [Wool, number]);
-  const many = cost.length > 3, tag = many && !short.length ? h('span', { cls: 'price pile' }, ...cost.map(([w]) => woolBall(w, 22)), `各 ${cost[0][1]}`) // five colours beside the button: one heap, since it takes as much of each
-    : h('span', { cls: `price${many ? ' many' : ''}` }, ...cost.map(([w, k]) => h('span', { cls: b.wool(w) < k ? 'short' : '' }, woolBall(w, 22), again ? `${k}` : `${Math.min(b.wool(w), k)}/${k}`)));
-  // tells where the missing wool comes from, since nothing else on this screen does; more than two colours only by name, or it would not fit
-  const missing = short.length > 2 ? `還差${short.map(([w, n]) => ` ${n} 顆${WOOL[w].name}`).join('、')}` : short.map(([w, n]) => { const all = givers(w), can = all.filter((s) => b.leftToday(s) > 0), names = (can.length ? can : all).map((s) => store.nameOf(s)); return `還差 ${n} 顆${WOOL[w].name}：${can.length ? `帶${names.join('或')}上桌梳毛、${can.length > 1 ? '玩招牌互動' : INFO[can[0]].trick.name}` : `${names.join('和')}今天的毛給完了，明天再來`}`; }).join('。');
-  return { tag, short, missing };
+  const b = store.basket, cost = b.cost(id), short = cost.filter(([w, k]) => b.wool(w) < k).map(([w, k]) => [w, k - b.wool(w)] as [Wool, number]), many = cost.length > 3;
+  const tag = many && !short.length ? h('span', { cls: 'price pile' }, ...cost.map(([w]) => woolBall(w, 22)), `各 ${cost[0][1]}`) // five colours under the button: one heap, since it takes as much of each
+    : h('span', { cls: `price${many ? ' many' : ''}` }, ...cost.map(([w, k]) => h('span', { cls: b.wool(w) < k ? 'short' : '' }, woolBall(w, 22), short.length ? `${Math.min(b.wool(w), k)}/${k}` : `${k}`)));
+  return { tag, short, missing: missing(store, short) };
+}
+/** Where the missing wool comes from. The price beside it already shows how much, so with two colours there is only room for who gives them. */
+function missing(store: Store, short: [Wool, number][]): string {
+  if (short.length > 2) return '紅字的還不夠，點上面的毛球看怎麼拿';
+  const from = short.map(([w, n]) => { const all = givers(w), can = all.filter((s) => store.basket.leftToday(s) > 0); return { wool: WOOL[w].name, n, can, names: (can.length ? can : all).map((s) => store.nameOf(s)) }; }), [one] = from, open = from.filter((f) => f.can.length), gone = from.filter((f) => !f.can.length).map((f) => f.wool);
+  if (from.length === 1) return `還差 ${one.n} 顆${one.wool}：${one.can.length ? `帶${one.names.join('或')}上桌梳毛、${one.can.length > 1 ? '玩招牌互動' : INFO[one.can[0]].trick.name}` : `${one.names.join('和')}今天的毛給完了，明天再來`}`;
+  return open.length ? `${open.map((f) => `${f.wool}找${f.names.join('或')}`).join('，')}，上桌梳毛、玩招牌互動${gone.length ? `。${gone[0]}今天給完了` : ''}` : `${gone.join('和')}今天都給完了，明天再來`;
 }
 /** The card for something not made yet, and the small button to felt it once more for better stars. */
-export function toMake(store: Store, id: GoodId, make: () => void): HTMLElement[] { const { tag, short, missing } = price(store, id); return [about(GOOD[id].name, tag, short.length ? missing : GOOD[id].note), short.length ? h('span') : act('開始戳', make)]; }
+export function toMake(store: Store, id: GoodId, make: () => void): HTMLElement[] { const { tag, short, missing } = price(store, id), { name, note } = GOOD[id]; return short.length ? [about(name, tag, missing)] : [about(name, null, note), h('div', { cls: 'acts' }, act('開始戳', make), tag)]; }
 export function again(store: Store, id: GoodId, make: () => void): HTMLElement | null { const { tag, short } = price(store, id); return store.basket.stars(id) < 3 && !short.length ? h('button', { cls: 'quiet', type: 'button', onclick: make }, '再戳一次', tag) : null; }
 
 /** Which pet gives a colour and what is left for today. */
