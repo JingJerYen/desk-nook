@@ -140,6 +140,14 @@ export const T = {
   VOLUME: 1, // each sound's own strength is set in sounds/mix.mjs
   VOICE_WANDER: 0.05, // how far pitch drifts from one time to the next; twice as far for sounds with a single take
 
+  // turning the pet around at home
+  SPIN_PER_WIDTH: 4.4, // radians for a swipe across the whole screen
+  SPIN_AFTER_PX: 44, // on the pet itself, a stroke this long in one direction also turns it; shorter rubs only pet
+  SPIN_FRICTION: 4, // how soon a flick runs out
+  SPIN_MAX: 9, // radians a second
+  SPIN_STAY: 6, // seconds it stays the way you left it
+  SPIN_BACK_TIME: 0.7,
+
   // music
   MUSIC_VOLUME: 0.8, // next to the pets' voices
   MUSIC_FADE_IN: 1.6,

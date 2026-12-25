@@ -12,6 +12,7 @@ button:focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px; }
 
 .nook { display: flex; flex-direction: column; padding: calc(34px + var(--safe-t)) 24px calc(100px + var(--safe-b)); pointer-events: none; } .nook button, .nook .who { pointer-events: auto; }
 .who { text-align: center; align-self: center; padding: 6px 20px; } .who h1 { font-size: 40px; line-height: 1.15; } .who p { margin-top: 6px; }
+.turn { align-self: center; height: 30px; margin: -38px 0 8px; padding: 0 14px; border-radius: 15px; background: rgba(36, 73, 63, .88); color: var(--wool); font-size: 15px; line-height: 30px; } /* lies on the rug and takes no room */
 .needs { display: flex; justify-content: space-between; } .yarn { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 76px; font-size: 16px; } .yarn svg { display: block; }
 .leave { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 18px; } .cta { position: relative; width: 100%; height: 66px; border-radius: 34px; background: var(--mustard); font-size: 24px; box-shadow: 0 4px 0 var(--mustard-deep); } .cta:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--mustard-deep); }
 .quiet { min-height: 44px; padding: 0 18px; font-size: 16px; text-decoration: underline; text-underline-offset: 5px; text-decoration-style: dashed; text-decoration-thickness: 1.5px; }

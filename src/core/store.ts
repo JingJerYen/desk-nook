@@ -13,7 +13,7 @@ export interface Count { feed: number; fetch: number; brush: number; stroke: num
 /** Focus time runs on the clock, not on frames, so it survives a locked screen or a reload. */
 export interface Focus { start: number; end: number; peeks: number }
 export interface Page { done: Partial<Record<Task, Species>>; counts: Partial<Record<Species, Count>>; stars?: Species[]; made?: PieceId[] }
-export interface Save { v: 1; active: Species; met: string; at: number; pets: Record<Species, PetState>; pages: Record<string, Page>; sound?: boolean; music?: boolean; focus?: Focus | null; basket?: BasketSave }
+export interface Save { v: 1; active: Species; met: string; at: number; pets: Record<Species, PetState>; pages: Record<string, Page>; sound?: boolean; music?: boolean; turned?: boolean; focus?: Focus | null; basket?: BasketSave }
 const KEY = 'desk-nook';
 const top = (v: number) => Math.min(100, Math.max(0, v));
 
@@ -64,6 +64,9 @@ export class Store {
   }
   get sound(): boolean { return this.data.sound ?? true; }
   set sound(on: boolean) { this.data.sound = on; this.save(); }
+  /** Has ever turned a pet around, so the hint about it can go. */
+  get turned(): boolean { return !!this.data.turned; }
+  set turned(on: boolean) { this.data.turned = on; this.save(); }
   get music(): boolean { return this.data.music ?? true; }
   set music(on: boolean) { this.data.music = on; this.save(); }
   get focus(): Focus | null { return this.data.focus ?? null; }

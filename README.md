@@ -54,6 +54,7 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `src/world/marker.ts` | 圈出真的杯子、畫出真的桌緣 | 只做測量，不管之後拿來玩什麼 |
 | `src/world/toys.ts` | 互動用的道具和隱形遮擋物 | 道具外觀和規則分開 |
 | `src/world/stage.ts` | 桌面上的規則：餵食、丟球、叫牠 | AR 和虛擬桌面共用同一份 |
+| `src/world/turntable.ts` | 小窩裡用手指轉寵物，過一會兒自己轉回來 | 沒有畫面，可以單獨測試；手感在 `tuning.ts` 的 `SPIN_*` |
 | `src/world/ar.ts` | 找桌面、放置、固定位置 | 換掉 AR 技術時只改這裡 |
 | `src/world/input.ts` | 手勢判讀 | 同上，兩種模式共用 |
 | `src/world/photo.ts` | 拍照合成 | AR 相機影像有自己的規則 |
@@ -98,6 +99,10 @@ node scripts/check-craft.mjs http://localhost:5200/ felt
 ```
 
 最後一個字換成 `music`，改測主題曲和音樂開關。
+
+```bash
+node scripts/check-turn.mjs
+```
 
 前三支用假的 AR 手機走完找桌面、放置、照顧、拍照和招牌互動（最後一個字換成 `dog`、`koala`、`capybara`、`guinea` 測其他四隻），不能代替真機測試。`check-sound.mjs` 不用開網站，它量每個音效在手機喇叭上的響度和延遲。
 

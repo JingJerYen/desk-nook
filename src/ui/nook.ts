@@ -7,9 +7,9 @@ export function nookView(store: Store, go: { ar: () => void; desk: () => void; d
   const name = h('h1'), sub = h('p'), needs = h('div', { cls: 'needs' }), main = h('button', { cls: 'cta', type: 'button' }, stitch(), '放到桌上'), alt = h('button', { cls: 'quiet', type: 'button', onclick: go.desk }, '不開相機玩');
   let ready = false, hold = 0; main.addEventListener('click', () => (ready ? go.ar() : go.desk()));
   const head = h('header', { cls: 'who' }, name, sub); head.addEventListener('pointerdown', () => { hold = window.setTimeout(go.debug, 900); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) head.addEventListener(e, () => clearTimeout(hold));
-  const leave = h('div', { cls: 'leave' }, main, alt), focus = focusView(go.quitFocus), mute = h('button', { cls: 'mute', type: 'button', onclick: go.mute }), music = h('button', { cls: 'mute left', type: 'button', onclick: go.music });
-  const tick = () => { const f = store.active === 'koala' ? store.focus : null; focus.refresh(f, Date.now()); needs.hidden = leave.hidden = !!f; };
-  const el = h('section', { cls: 'nook', 'aria-label': '小窩' }, head, music, mute, h('div', { cls: 'grow' }), needs, leave, focus.el);
+  const leave = h('div', { cls: 'leave' }, main, alt), focus = focusView(go.quitFocus), turn = h('p', { cls: 'turn' }, '左右滑，看看牠的背面'), mute = h('button', { cls: 'mute', type: 'button', onclick: go.mute }), music = h('button', { cls: 'mute left', type: 'button', onclick: go.music });
+  const tick = () => { const f = store.active === 'koala' ? store.focus : null; focus.refresh(f, Date.now()); needs.hidden = leave.hidden = !!f; turn.hidden = !!f || store.turned; };
+  const el = h('section', { cls: 'nook', 'aria-label': '小窩' }, head, music, mute, h('div', { cls: 'grow' }), turn, needs, leave, focus.el);
   return {
     el, tick, refresh(arReady) {
       tick(); mute.replaceChildren(icon(store.sound ? 'sound' : 'mute', 24, 2.2)); mute.setAttribute('aria-label', store.sound ? '關掉音效' : '打開音效'); music.replaceChildren(icon(store.music ? 'music' : 'quiet', 24, 2.2)); music.setAttribute('aria-label', store.music ? '關掉音樂' : '打開音樂');
