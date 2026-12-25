@@ -11,7 +11,6 @@
 | `kitten-mew` | OpenGameArt「Kitten Mew」 |
 | `kitten-long` | Freesound 479272，steffcaffrey |
 | `kitten-call` | Freesound 686775，nathan-osman |
-| `duckling` | Freesound 842314，TheKingOfGeeks360 |
 | `duck` | Freesound 558858，DigPro120 |
 | `quack` | Freesound 242664，Reitanna |
 | `musicbox-g5` | Freesound 732943，moodyfingers |

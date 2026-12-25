@@ -38,15 +38,11 @@ export const SOUNDS = {
     'guinea-rise': [['guinea-rise', { from: 0.12, to: 0.56, rate: 1.1, ...fade, high: 500 }]],
     'guinea-wheek-soft': [['guinea-wheek', { from: 0.49, to: 0.78, rate: 0.92, ...fade, high: 500, clean: 3 }]],
   } },
-  'voice-bear': { loud: -12, takes: { // the same small hums as the koala's, played slower: a bigger chest
+  'voice-bear': { loud: -12, takes: { // from the same set of small hums as the koala's, played slower: a bigger chest
     'bear-mm': [['cute-10', { rate: [[0, 1], [1, 1.45]], ...fade, clean: 3 }]],
     'bear-oh': [['cute-03', { from: 0.1, to: 0.5, rate: 1.25, ...fade, clean: 3 }]],
-    'bear-mm-up': [['cute-06', { rate: [[0, 0.95], [1, 1.3]], ...fade, clean: 3 }]],
-    'bear-hum': [['cute-09', { rate: [[0, 1.05], [1, 1.25]], ...fade, clean: 3 }]],
   } },
-  'voice-duck': { loud: -13, takes: { // real ducklings, slowed down until the peep is round instead of sharp
-    'duck-peep': [['duckling', { from: 0.03, to: 0.23, rate: 0.72, up: 0.01, down: 0.05, high: 900, clean: 3 }]],
-    'duck-peep-low': [['duckling', { from: 0.35, to: 0.55, rate: [[0, 0.55], [1, 0.72]], up: 0.01, down: 0.06, high: 700, clean: 3 }]],
+  'voice-duck': { loud: -13, takes: { // a small quack; real duckling peeps were turned down, even slowed
     'duck-kwa': [['duck', { from: 0.2, to: 0.38, rate: [[0, 0.95], [1, 1.3]], up: 0.01, down: 0.06, high: 350 }]],
     'duck-quack': [['quack', { from: 0.02, to: 0.37, rate: [[0, 1.55], [1, 1.9]], up: 0.01, down: 0.06, high: 300 }]],
   } },
@@ -76,4 +72,5 @@ export const SOUNDS = {
 };
 /** Takes somebody has listened to on a real phone and liked. The listening page does not ask about these again. */
 export const LIKED = ['cat-mew', 'dog-yips', 'dog-whine', 'dog-hum', 'koala-hum', 'koala-oh', 'capybara-call', 'capybara-mm', 'guinea-wheek', 'guinea-rise', 'purr-cat', 'purr-guinea', 'tap', 'land-1', 'land-3', 'pop-squish', 'pop-squash', 'munch-1', 'munch-4', 'munch-5', 'brush', 'whoosh-1', 'whoosh-2', 'bounce-1', 'bounce-3', 'squeak', 'scrape', 'fall', 'thud', 'catch', 'splash-1', 'splash-2', 'bubble', 'plop', 'shake', 'snore', 'rustle-1', 'rustle-2',
-  'cat-round', 'cat-call', 'dog-yip', 'dog-hum-up', 'koala-oh-slow', 'koala-sigh', 'capybara-call-slow', 'capybara-mm-up', 'guinea-wheek-soft', 'pop-squash-big', 'brush-slow', 'squeak-small', 'bubble-big', 'plop-low', 'rustle-small', 'shutter-toy', 'sticker-box', 'finish-box'];
+  'cat-round', 'cat-call', 'dog-yip', 'dog-hum-up', 'koala-oh-slow', 'koala-sigh', 'capybara-call-slow', 'capybara-mm-up', 'guinea-wheek-soft', 'pop-squash-big', 'brush-slow', 'squeak-small', 'bubble-big', 'plop-low', 'rustle-small', 'shutter-toy', 'sticker-box', 'finish-box',
+  'bear-mm', 'bear-oh', 'duck-kwa', 'duck-quack'];
