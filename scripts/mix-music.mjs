@@ -1,5 +1,5 @@
 // Plays the songs in music/ into public/music/*.mp3 for the game. Needs ffmpeg, so the result is committed and phones or CI never run this.
-// Usage: node scripts/mix-music.mjs [song id]
+// Usage: node scripts/mix-music.mjs [song id, or "index" to rewrite only index.json]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { RATE, perform, render, soften } from '../music/band.mjs';
@@ -8,7 +8,7 @@ import { filter } from '../sounds/dsp.mjs';
 /** How it reaches the ear from a phone: tiny speakers drop the low half, ears favour the middle. The same weighting as loudness() uses for single sounds. */
 const phone = (x) => { const y = filter(filter(x, 'high', 550), 'high', 500), up = filter(y, 'band', 3200, 0.8); return y.map((v, i) => v + 0.35 * up[i]); };
 const PAD = 0.25, only = process.argv[2], NAME = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']; mkdirSync('public/music', { recursive: true });
-const index = SONGS.map((s) => { const { secs } = perform(s); return { id: s.id, title: s.title, note: s.note, start: PAD, end: +(PAD + secs).toFixed(6) }; }); writeFileSync('public/music/index.json', JSON.stringify(index, null, 1));
+const index = SONGS.map((s) => { const { secs } = perform(s); return { id: s.id, title: s.title, note: s.note, pets: s.pets, start: PAD, end: +(PAD + secs).toFixed(6) }; }); writeFileSync('public/music/index.json', JSON.stringify(index, null, 1));
 for (const s of SONGS) {
   if (only && s.id !== only) continue; const { events, secs, bars, lead } = perform(s); let [l, r] = render(events, secs);
   const odd = lead.filter((n) => n.at % 1 === 0 && n.d >= 1 && ![...n.chord.tones, (n.chord.root + 2) % 12, (n.chord.root + 9) % 12].includes(n.m % 12)); // long notes that rub against their chord

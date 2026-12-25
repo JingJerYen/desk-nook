@@ -9,7 +9,7 @@ const strum = (b, inst, near, hits, d = 0.3) => { const v = voicing(b.chord, nea
 
 /** Ukulele, ocarina and a wooden block, out for a walk. */
 const stroll = {
-  id: 'stroll', title: '午後散步', note: '陶笛和烏克麗麗，輕輕搖擺，像出門散步', bpm: 112, beats: 4, swing: 0.6, form: ['A', 'A2', 'B', 'A3'],
+  id: 'stroll', title: '午後散步', pets: ['cat', 'capybara'], note: '陶笛和烏克麗麗，輕輕搖擺，像出門散步', bpm: 112, beats: 4, swing: 0.6, form: ['A', 'A2', 'B', 'A3'],
   sections: {
     A: { chords: 'Bbmaj7 | C7 | Am7 | Dm7 | Gm7 | C7 | Fmaj7 | Cm7 F7', tune: 'A5:.5 -:.5 F5:.5 D5:.5 F5 G5:.5 A5:.5 | G5:1.5 E5:.5 C5 - | G5:.5 -:.5 E5:.5 C5:.5 E5 F5:.5 G5:.5 | F5:1.5 D5:.5 A4 - | Bb4:.5 D5:.5 F5:.5 D5:.5 G5 F5 | E5:.5 F5:.5 G5:.5 E5:.5 Bb5 A5:.5 G5:.5 | A5 C6:.5 A5:.5 F5 - | G5:.5 -:.5 Eb5:.5 G5:.5 A5:.5 -:1.5' },
     A2: { chords: 'Bbmaj7 | C7 | Am7 | Dm7 | Gm7 | C7 | F6 | F6', tune: 'A5:.5 -:.5 F5:.5 D5:.5 F5 G5:.5 A5:.5 | G5:1.5 E5:.5 C5 - | G5:.5 -:.5 E5:.5 C5:.5 E5 F5:.5 G5:.5 | F5:.5 A5:.5 C6 A5 - | Bb5:.5 A5:.5 G5:.5 F5:.5 D5 F5 | E5:.5 F5:.5 G5 C5:.5 D5:.5 E5 | F5:1.5 C5:.5 F5 - | - - F5:.5 G5:.5 A5' },
@@ -29,7 +29,7 @@ const stroll = {
 
 /** Xylophone and recorder tumbling over each other. */
 const tumble = {
-  id: 'tumble', title: '毛球滾滾', note: '木琴和直笛，蹦蹦跳跳，最有精神', bpm: 138, beats: 4, swing: 0.55, form: ['A', 'A2', 'B', 'A2'],
+  id: 'tumble', title: '毛球滾滾', pets: ['dog', 'guinea'], note: '木琴和直笛，蹦蹦跳跳，最有精神', bpm: 138, beats: 4, swing: 0.55, form: ['A', 'A2', 'B', 'A2'],
   sections: {
     A: { chords: 'C | E7 | Am | Gm7 C7 | F | Fm6 | C/G A7 | D7 G7', tune: 'G5:.5 E5:.5 G5:.5 -:.5 E5:.5 G5:.5 C6 | B5:.5 G#5:.5 B5:.5 -:.5 E5 - | A5:.5 E5:.5 A5:.5 -:.5 C6:.5 B5:.5 A5 | G5 Bb5:.5 A5:.5 G5 E5 | F5:.5 A5:.5 C6:.5 -:.5 A5:.5 F5:.5 A5 | Ab5:.5 F5:.5 Ab5:.5 -:.5 C6 Ab5 | G5:.5 C6:.5 G5:.5 E5:.5 C#5:.5 E5:.5 G5 | F#5:.5 A5:.5 F#5:.5 D5:.5 G5 D5' },
     A2: { chords: 'C | E7 | Am | Gm7 C7 | F | Fm6 | C/G Am | Dm7 G7 | C | C', tune: 'G5:.5 E5:.5 G5:.5 -:.5 E5:.5 G5:.5 C6 | B5:.5 G#5:.5 B5:.5 -:.5 D6 - | C6:.5 B5:.5 A5:.5 -:.5 E5:.5 A5:.5 C6 | Bb5 A5:.5 G5:.5 E5 G5 | F5:.5 A5:.5 C6:.5 -:.5 A5:.5 F5:.5 A5 | Ab5:.5 F5:.5 Ab5:.5 -:.5 D6 C6 | G5 E5:.5 G5:.5 C6 A5 | F5:.5 A5:.5 F5:.5 D5:.5 B4 D5 | C5 G5 C6 - | -:4' },
@@ -46,7 +46,7 @@ const tumble = {
 
 /** A music-box waltz for a sleepy evening. */
 const cozy = {
-  id: 'cozy', title: '暖暖被窩', note: '音樂盒和豎琴的圓舞曲，最安靜，適合發呆', bpm: 104, beats: 3, form: ['A', 'A2', 'B', 'A2'],
+  id: 'cozy', title: '暖暖被窩', pets: ['koala'], note: '音樂盒和豎琴的圓舞曲，最安靜，適合發呆', bpm: 104, beats: 3, form: ['A', 'A2', 'B', 'A2'],
   sections: {
     A: { chords: 'G | Bm/F# | Em7 | D | C | G/B | Am7 | D7', tune: 'D5 G5 B5 | A5:2 F#5 | G5 E5 G5 | F#5:2 D5 | E5 G5 C6 | B5:2 G5 | A5 B5:.5 A5:.5 G5 | A5:3' },
     A2: { chords: 'G | Bm/F# | Em7 | D | C | G/B | Am7 D7 | G', tune: 'D5 G5 B5 | D6:2 B5 | G5 B5 E6 | D6:2 A5 | C6 B5 G5 | D6:2 B5 | A5 G5 F#5 | G5:3' },

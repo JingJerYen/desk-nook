@@ -55,7 +55,7 @@ function show(t: Tab): void {
   if (t === 'nook') nook.refresh(arReady); if (t === 'craft') craft.refresh(); if (!out && !making) { const dress = t === 'craft', below = dress ? craft.height : T.NOOK_BELOW_PX; if (view.nookBelow !== below) { view.nookBelow = below; view.nookAbove = dress ? T.DRESS_ABOVE_PX : T.NOOK_ABOVE_PX; view.frame('nook'); } } if (t === 'journal') journal.refresh(store.today); if (t === 'friends') friends.refresh();
 }
 /** Music belongs to home, and never to focus time. */
-function hush(): void { music.scene(!out && !(store.focus && store.active === 'koala')); }
+function hush(): void { music.scene(out || (store.focus && store.active === 'koala') ? null : store.active); }
 /** Everyday clothes, plus whatever is being tried on. */
 function look(id: PieceId | null): void { stage.pet?.clothes.wear({ ...store.basket.outfit(store.active), ...(id ? { [PIECE[id].slot]: id } : {}) }); }
 function make(id: PieceId): void {

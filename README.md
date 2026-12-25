@@ -47,8 +47,8 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `sounds/dsp.mjs`、`scripts/mix-sounds.mjs` | 變速、濾波、量手機上的響度，打包成 `public/sounds.json`（遊戲用）和 `public/listen.json`（試聽頁用） | 在電腦上先混好，手機只要播放 |
 | `src/audio/sound.ts`、`speaker.ts`、`names.ts` | 播放、隨機換版本、靜音、總音量 | 喇叭那一段獨立出來，檢查時量的就是手機會播的 |
 | `public/listen.html` | 試聽頁，可以標喜歡或不行 | 選聲音不必進遊戲；聽過喜歡的記在 `sounds/mix.mjs` 的 `LIKED`，不會再問 |
-| `src/audio/music.ts` | 主題曲什麼時候播、淡入淡出 | 音樂和音效可以分開關；要換歌只改 `THEME` |
-| `music/songs.mjs` | 三首原創曲子的譜 | 改旋律只動這裡 |
+| `src/audio/music.ts` | 主題曲什麼時候播、淡入淡出 | 音樂和音效可以分開關 |
+| `music/songs.mjs` | 三首原創曲子的譜，和每首是哪隻寵物的主題曲（`pets`） | 改旋律、換歌都只動這裡 |
 | `music/band.mjs`、`scripts/mix-music.mjs` | 讓樂器照譜演奏，混成 `public/music/` 的 mp3 | 演奏方式和譜分開；樂器錄音都是 CC0，來源在 `music/CREDITS.md` |
 | `src/audio/ear.ts` | 用麥克風分辨塑膠袋聲 | 判斷規則沒有畫面，可以單獨測試 |
 | `src/world/marker.ts` | 圈出真的杯子、畫出真的桌緣 | 只做測量，不管之後拿來玩什麼 |
@@ -112,6 +112,8 @@ node scripts/mix-sounds.mjs
 ```bash
 node scripts/mix-music.mjs
 ```
+
+只換歌給別隻寵物時，最後加 `index`，就只重寫清單，不重新混音。
 
 改了配件外觀之後要重拍配件頁的圖片（和瀏覽器檢查一樣，要先開著網站），再把 `public/pieces/` 一起提交：
 
