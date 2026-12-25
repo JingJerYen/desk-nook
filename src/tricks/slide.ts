@@ -38,7 +38,7 @@ export class Slide implements Trick {
   }
   private land(): void {
     const { pet, stage } = this.c, b = pet.brain, off = hypot(b.x - this.pond.x, b.z - this.pond.z), n = rate(off), way = { x: this.to.x - this.from.x, z: this.to.z - this.from.z }, past = (this.pond.x - b.x) * way.x + (this.pond.z - b.z) * way.z < 0; this.go('stop'); this.in = n > 0; pet.anim.land();
-    if (n) { this.hits++; this.c.sound(n === 3 ? 'catch' : 'splash'); this.c.buzz(20); stage.effects.burst('drop', b.x, 0.12, b.z, 5 + n * 2, 0.45); stage.effects.burst('star', b.x, pet.height + 0.1, b.z, n * 2, 0.35); b.act('answer', { face: this.c.eye }); this.c.hint(`${n === 3 ? '正中間！' : n === 2 ? '滑得真準。' : '壓到邊，也算進了。'}進池塘 ${this.hits} 次`); if (this.hits >= T.SLIDES_TO_WIN) this.c.won(this.hits); }
+    if (n) { this.hits++; this.c.sound(n === 3 ? 'catch' : 'splash'); this.c.buzz(20); stage.effects.burst('drop', b.x, 0.12, b.z, 5 + n * 2, 0.45); stage.effects.burst('star', b.x, pet.height + 0.1, b.z, n * 2, 0.35); b.act('answer', { face: this.c.eye }); this.c.hint(`${n === 3 ? '正中間！' : n === 2 ? '滑得真準。' : '壓到邊，也算進了。'}進池塘 ${this.hits} 次`); this.c.feat('first'); if (n === 3) this.c.feat('middle'); if (this.hits >= T.SLIDES_TO_WIN) this.c.won(this.hits); }
     else { const cm = Math.max(1, Math.round((off - T.POND_RADIUS) * (stage.mode === 'ar' ? stage.group.scale.x : T.SIZES_M[1]) * 100)); this.c.sound('voice', 0.85); b.act('tilt', { face: this.c.eye }); this.c.hint(off > T.POND_RADIUS * 2.2 ? (this.to.edge || past ? '滑過頭了，下次輕一點' : '還沒到，再用力一點') : `差 ${cm} 公分，${past ? '輕一點' : '再用力一點'}就進了`); }
   }
   step(dt: number): void {

@@ -10,7 +10,7 @@ export class Hud {
   private coach = h('p', { cls: 'coach', role: 'status' }); private bubble = h('div', { cls: 'bubble', 'aria-hidden': 'true' }); private hint = h('p', { cls: 'hint', role: 'status' }); readonly say = h('p', { cls: 'toast', role: 'status' });
   private tray = h('div', { cls: 'tray', role: 'toolbar', 'aria-label': '和寵物互動' }); private home: HTMLElement; private homeText = h('span'); private size: HTMLElement; private move: HTMLElement; private sizeText = h('small');
   private star: HTMLElement; private starIcon = h('span'); private starText = h('span'); private stage3 = h('div', { cls: 'tray three', role: 'toolbar', 'aria-label': '招牌互動', hidden: true }); private extra = h('div', { cls: 'extra' }); private side = h('div', { cls: 'panel' }); private thread = h('div', { cls: 'thread', 'aria-hidden': 'true' }); private ring = h('div', { cls: 'ring', 'aria-hidden': 'true', hidden: true }, h('b', {}, '點這裡'));
-  private ballBtn: HTMLElement; private brushBtn: HTMLElement; private tool = h('div', { cls: 'brush-tool', 'aria-hidden': 'true' }, icon('brush', 40, 2.2)); private sayTimer = 0; private words = '';
+  private ballBtn: HTMLElement; private brushBtn: HTMLElement; private tool = h('div', { cls: 'brush-tool', 'aria-hidden': 'true' }, icon('brush', 40, 2.2)); private sayTimer = 0; private news: (() => void)[] = []; private words = '';
 
   constructor(a: HudActions) {
     const key = (name: Icon, text: string, on: () => void, big = false) => h('button', { cls: big ? 'key big' : 'key', type: 'button', onclick: on }, h('span', { cls: 'knob' }, stitch(), icon(name, big ? 32 : 25)), text);
@@ -37,7 +37,10 @@ export class Hud {
   phase(p: Phase): void { this.el.dataset.phase = p; this.coach.textContent = p === 'searching' ? '對準桌面，慢慢左右移動手機' : p === 'ready' ? `點一下，把${this.name}放在這裡` : ''; }
   useTool(t: Tool): void { for (const [b, k] of [[this.ballBtn, 'ball'], [this.brushBtn, 'brush']] as const) { b.setAttribute('aria-pressed', String(t === k)); b.classList.toggle('on', t === k); } if (this.playing) return; this.hint.textContent = t === 'ball' ? '往上滑，把球丟出去' : t === 'brush' ? `在${this.name}身上來回滑` : ''; }
   sizeLabel(s: string): void { this.sizeText.textContent = s; }
-  toast(text: string, mark?: HTMLElement): void { this.say.replaceChildren(...(mark ? [mark] : []), text); this.say.classList.add('on'); clearTimeout(this.sayTimer); this.sayTimer = window.setTimeout(() => this.say.classList.remove('on'), 2600); }
+  /** Shows at once, whatever was there. */
+  toast(text: string, mark?: HTMLElement): void { this.say.replaceChildren(...(mark ? [mark] : []), text); this.say.classList.add('on'); clearTimeout(this.sayTimer); this.sayTimer = window.setTimeout(() => { this.say.classList.remove('on'); const next = this.news.shift(); this.sayTimer = next ? window.setTimeout(next, 300) : 0; }, 2600); }
+  /** Good news waits its turn, so two stickers earned at the same moment are both seen. */
+  tell(text: string, mark: HTMLElement, onShow: () => void): void { const show = () => { this.toast(text, mark); onShow(); }; if (this.sayTimer) this.news.push(show); else show(); }
   /** Leaves the view clear so the player can take a system screenshot. */
   hideFor(ms: number): void { this.el.classList.add('clear'); setTimeout(() => this.el.classList.remove('clear'), ms); }
   wish(text: string | null, at: { x: number; y: number } | null): void {

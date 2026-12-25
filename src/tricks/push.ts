@@ -32,7 +32,7 @@ export class Push implements Trick {
     else if (this.phase === 'swipe') {
       if (this.t >= SWIPE_HIT && this.t - dt < SWIPE_HIT) { if (this.feint) { b.act('stare', { face: this.spot(-3) }); this.stare(); return; } this.slideTo = Math.max(-0.04, this.left - T.PUSH_STEP); this.c.sound('scrape'); }
       if (this.t > SWIPE_TIME && this.phase === 'swipe') { if (this.left <= 0.01) { this.go('teeter'); this.c.sound('pop'); this.c.buzz(20); this.c.hint('要掉了！用手指點圈圈'); } else this.stare(); }
-    } else if (this.phase === 'teeter') { this.turn = (this.t / T.TEETER_TIME) ** 2 * 1.1 + Math.sin(this.t * 30) * 0.05; if (this.t > T.TEETER_TIME) { this.go('fall'); this.c.sound('fall'); this.speed = 0.2; b.act('peer', { goal: { ...this.spot(0.34), stop: 0.03, speed: 1.3 }, face: this.spot(-3) }); } }
+    } else if (this.phase === 'teeter') { this.turn = (this.t / T.TEETER_TIME) ** 2 * 1.1 + Math.sin(this.t * 30) * 0.05; if (this.t > T.TEETER_TIME) { this.go('fall'); this.c.sound('fall'); this.c.feat('first'); this.speed = 0.2; b.act('peer', { goal: { ...this.spot(0.34), stop: 0.03, speed: 1.3 }, face: this.spot(-3) }); } }
     else if (this.phase === 'fall') { this.speed += T.FALL_GRAVITY * dt; this.drop += this.speed * dt; this.turn += 3.2 * dt; if (this.drop > T.FALL_DEPTH) { this.go('gone'); this.c.sound('thud'); this.thing.visible = false; b.act('stare', { face: this.spot(-3) }); this.c.hint(`${this.count()}　掉下去了，牠很滿意`); } }
     else if (this.phase === 'caught' && this.t > 1.2) this.next(); else if (this.phase === 'gone' && this.t > 1.5) this.next();
     if (this.left !== this.slideTo) { this.left += (this.slideTo - this.left) * Math.min(1, dt * 14); if (Math.abs(was - this.left) < 1e-4) this.left = this.slideTo; }

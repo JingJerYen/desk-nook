@@ -24,7 +24,7 @@ export class Embrace implements Trick {
     else if (this.phase === 'open') { if (this.t > 7) this.invite('手指按在牠身上，不要放開'); }
     else if (this.phase === 'let go') { if (this.t > T.LOVE_PAUSE) this.invite(this.won ? `抱了 ${Math.floor(this.seconds)} 秒。牠還想再抱一次` : '再抱久一點，牠就會睡著'); }
     else {
-      this.seconds += dt; const mark = T.HUG_MARKS[this.won], calm = Math.min(1, this.seconds / T.HUG_MARKS[0]);
+      this.seconds += dt; if (this.seconds > 1.5 && this.seconds - dt <= 1.5) this.c.feat('first'); const mark = T.HUG_MARKS[this.won], calm = Math.min(1, this.seconds / T.HUG_MARKS[0]);
       if (this.phase === 'held') { this.beat -= dt; if (this.beat < 0) { this.beat = 0.8 + calm * 0.7; this.c.buzz(10); stage.effects.burst('heart', pet.pose.x, pet.height * 0.95, pet.pose.z + 0.25, 1, 0.3); } } // its heart slows down as it relaxes
       else { this.snore -= dt; if (this.snore < 0) { this.snore = 4.2; this.c.sound('snore'); stage.effects.burst('zzz', pet.pose.x + 0.25, pet.height, pet.pose.z + 0.1, 1, 0.05); } }
       if (mark && this.seconds >= mark) { this.won++; if (this.phase === 'held') { this.phase = 'asleep'; this.snore = 0.8; b.act('nestle', { face: this.c.eye }); this.c.sound('voice', 0.88); } this.c.hint(this.won === 1 ? '噓，牠抱著你睡著了' : `抱了 ${mark} 秒，睡得好熟`); this.c.won(mark); }

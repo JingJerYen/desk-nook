@@ -12,7 +12,7 @@ export interface Surroundings {
   roam: number; // how far from the centre it may go; 0 in the nook, where it stays on its rug
 }
 export type Mood = 'idle' | 'walk' | 'chase' | 'carry' | 'toBowl' | 'eat' | 'happy' | 'greet' | 'cuddle' | 'sleep' | 'act';
-export type PetEvent = 'land' | 'ate' | 'fetched' | 'greeted' | 'melted' | 'picked' | 'dropped' | 'woke';
+export type PetEvent = 'land' | 'ate' | 'fetched' | 'greeted' | 'melted' | 'dozed' | 'picked' | 'dropped' | 'woke';
 
 /** What a signature trick tells the pet to do, step by step. */
 export interface Cue { pose: Pose; time: number; goal: (Spot & { stop: number; speed: number }) | null; there: boolean; face: Spot | null; at: (Spot & { y: number }) | null }
@@ -39,13 +39,13 @@ export class Brain {
   private still = 0;
   /** Seconds of petting so far, and how long ago the hand last moved. */
   private bliss = 0; private alone = 99;
-  private snug = false; private arrived = false;
+  private snug = false; private deep = false; private arrived = false;
   /** Extra room it needs in front of itself. */
   get nose(): number { return REACH[this.species] ?? 0; }
   private get spring(): number { return slides(this.species) ? T.SLIDE_LIFT : 1; }
   constructor(readonly species: Species, private emit: (e: PetEvent) => void, private rnd: () => number = Math.random) {}
 
-  private enter(m: Mood): void { this.mood = m; this.moodTime = 0; if (m !== 'idle') this.still = 0; if (m !== 'sleep') this.snug = false; }
+  private enter(m: Mood): void { this.mood = m; this.moodTime = 0; if (m !== 'idle') this.still = 0; if (m !== 'sleep') this.snug = this.deep = false; }
   private rest(): void { this.enter('idle'); this.wait = T.IDLE_MIN + this.rnd() * (T.IDLE_MAX - T.IDLE_MIN); }
   get busy(): boolean { return this.mood === 'eat' || this.mood === 'toBowl' || this.mood === 'chase' || this.mood === 'carry' || this.mood === 'act'; }
 
@@ -94,7 +94,7 @@ export class Brain {
       case 'toBowl': if (!w.bowl) this.rest(); else if (this.approach(w.bowl, 0.5 + this.nose, dt)) this.enter('eat'); break;
       case 'eat': if (this.moodTime > T.EAT_TIME) { this.emit('ate'); this.enter('happy'); } break;
       case 'happy': this.y = Math.abs(Math.sin((this.moodTime / T.HAPPY_TIME) * Math.PI * 2)) * T.HAPPY_JUMP * this.spring; if (this.moodTime > T.HAPPY_TIME) { this.y = 0; this.emit('land'); this.rest(); } break;
-      case 'sleep': break;
+      case 'sleep': if (this.bliss > T.CUDDLE_AFTER && !this.snug) { this.snug = true; this.emit('melted'); } if (this.bliss > T.DOZE_AFTER && !this.deep) { this.deep = true; this.emit('dozed'); } break; // petting one that is already asleep makes it roll over without waking
       case 'act': this.follow(dt); break;
     }
   }

@@ -27,7 +27,7 @@ export class Bath implements Trick {
     else if (this.phase === 'crouch' && this.t > 0.7) { this.go('jump'); this.start.set(b.x, 0, b.z); sound('pop', 0.8); b.act('leap', { at: { x: b.x, y: 0, z: b.z } }); }
     else if (this.phase === 'jump') {
       const u = Math.min(1, this.t / 0.75), at = b.cue.at!; at.x = this.start.x + (cup.x - this.start.x) * u; at.z = this.start.z + (cup.z - this.start.z) * u; at.y = this.deep * u + 4 * u * (1 - u) * (cup.h * 0.55 + 0.35); pet.size = 1 + (this.size - 1) * u;
-      if (u >= 1) { this.go('soak'); sound('splash'); this.c.buzz(20); stage.effects.burst('drop', cup.x, cup.h + 0.1, cup.z, 9, cup.r); b.act('soak', { at: { x: cup.x, y: this.deep, z: cup.z }, face: this.c.eye }); this.c.hint('頭晃到正中間時，點一下放柚子'); }
+      if (u >= 1) { this.go('soak'); sound('splash'); this.c.feat('first'); this.c.buzz(20); stage.effects.burst('drop', cup.x, cup.h + 0.1, cup.z, 9, cup.r); b.act('soak', { at: { x: cup.x, y: this.deep, z: cup.z }, face: this.c.eye }); this.c.hint('頭晃到正中間時，點一下放柚子'); }
     } else if (this.phase === 'soak') {
       pet.anim.roll = this.swayNow; if (b.cue.pose === 'glance' && this.stareFor > 0) { this.stareFor -= dt; if (this.stareFor <= 0) b.act('soak', { at: { x: cup.x, y: this.deep, z: cup.z }, face: this.c.eye }); }
       this.bubble -= dt; if (this.bubble < 0) { this.bubble = 0.8 + Math.random() * 1.8; sound('bubble', 0.8 + Math.random() * 0.6); if (Math.random() < 0.12) sound('voice'); } this.steam -= dt; if (this.steam < 0) { this.steam = 0.55; stage.effects.burst('steam', cup.x, cup.h + 0.05, cup.z, 1, cup.r * 0.8); }

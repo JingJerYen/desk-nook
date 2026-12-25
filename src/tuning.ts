@@ -144,6 +144,12 @@ export const T = {
   WOOL_BRUSH: 1, // balls for a good brushing, once a day per pet
   WOOL_TRICKS_A_DAY: 3, // most balls one pet's signature trick gives in a day
 
+  // stickers to collect. The other goals are the tricks' own
+  STICKER_LEAPS: 5, // balls the dog must catch in a row
+  STICKER_FOCUS: 50, // minutes with the koala in one day
+  STICKER_FEASTS: 3, // feasts for the guinea pigs in one day
+  STICKER_MEALS: 10,
+
   // album: how large photos are kept. One whole photo takes about 0.15 MB
   PHOTO_LONG: 1600, // points along its long side
   PHOTO_QUALITY: 0.8,

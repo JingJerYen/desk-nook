@@ -32,7 +32,7 @@ export class Herd implements Trick {
       if (this.level > T.HERD_AT && this.friends.length) this.stampede();
     } else if (this.phase === 'run') {
       this.friends.forEach((p, i) => { if (this.late[i] > 0 && this.t > this.late[i]) { this.late[i] = 0; p.root.visible = true; p.brain.act('stand', { goal: { ...this.seat(i + 1), stop: 0.05, speed: 1.9 }, face: this.c.eye }); this.voice(i + 1); } });
-      if (this.t > 1 && this.late.every((l) => !l) && this.all.every((p) => p.brain.cue.there && !p.brain.hop)) { this.go('beg'); this.all.forEach((p) => p.brain.act('perk', { face: this.c.eye })); this.c.hint('三隻都到了，再搓就開飯'); }
+      if (this.t > 1 && this.late.every((l) => !l) && this.all.every((p) => p.brain.cue.there && !p.brain.hop)) { this.go('beg'); this.all.forEach((p) => p.brain.act('perk', { face: this.c.eye })); this.c.hint('三隻都到了，再搓就開飯'); this.c.feat('first'); }
     } else if (this.phase === 'beg') {
       if (this.fresh > 0) for (const p of this.all) if (!p.brain.hop && Math.random() < dt * 2.2) p.brain.bounce(); if (this.fresh > 0 && this.squeal <= 0) { this.squeal = this.ear.on ? 1.9 : 0.7; this.voice(Math.floor(Math.random() * 3)); }
       if (this.level >= 1) this.serve();

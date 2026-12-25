@@ -1,12 +1,12 @@
-// Small paper cards that ask one thing: a question with two answers, or a line to write.
+// Small paper cards that say one thing: a question with two answers, perhaps with a picture, or a line to write.
 // Native dialogs, so the phone's back button closes them and focus stays inside.
 import { h, stitch } from './dom';
 function show(root: HTMLElement, label: string, form: HTMLFormElement, id?: string): HTMLDialogElement {
   const card = h('dialog', { cls: 'ask', id, 'aria-label': label }, stitch(), form); card.addEventListener('close', () => card.remove()); root.append(card); card.showModal(); return card;
 }
 /** Two answers; only the first one does anything. */
-export function askCard(root: HTMLElement, q: { title: string; text: string; yes: string; no: string }, onYes: () => void): void {
-  const form = h('form', {}, h('h1', {}, q.title), h('p', {}, q.text), h('div', { cls: 'choices' }, h('button', { type: 'submit' }, q.yes), h('button', { type: 'button', onclick: () => card.close() }, q.no))), card = show(root, q.title, form);
+export function askCard(root: HTMLElement, q: { title: string; text: string; yes: string; no: string; picture?: string; fine?: string | null }, onYes: () => void): void {
+  const form = h('form', { cls: q.picture && 'prize' }, q.picture ? h('img', { src: q.picture, alt: '', width: 216, height: 216 }) : null, h('h1', {}, q.title), h('p', {}, q.text), q.fine ? h('p', { cls: 'fine' }, q.fine) : null, h('div', { cls: 'choices' }, h('button', { type: 'submit' }, q.yes), h('button', { type: 'button', onclick: () => card.close() }, q.no))), card = show(root, q.title, form);
   card.addEventListener('click', (e) => { const r = card.getBoundingClientRect(); if (e.target === card && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) card.close(); }); // tapping beside the card means no
   form.addEventListener('submit', (e) => { e.preventDefault(); card.close(); onYes(); });
 }

@@ -31,7 +31,7 @@ export class Leap implements Trick {
   }
   private from2 = { x: 0, z: 0 };
   private scored(at: { x: number; y: number; z: number }): void {
-    const cm = Math.round(Math.hypot(this.land.x - this.from.x, this.land.z - this.from.z) * (this.c.stage.mode === 'ar' ? this.c.stage.group.scale.x : T.SIZES_M[1]) * 100); this.row++; this.best = Math.max(this.best, this.row);
+    const cm = Math.round(Math.hypot(this.land.x - this.from.x, this.land.z - this.from.z) * (this.c.stage.mode === 'ar' ? this.c.stage.group.scale.x : T.SIZES_M[1]) * 100); this.row++; this.best = Math.max(this.best, this.row); this.c.feat('first');
     this.c.sound('catch'); this.c.buzz(20); this.c.stage.effects.burst('star', at.x, at.y + 1, at.z, 6, 0.4); this.c.hint(`連續接到 ${this.row} 次${cm > 4 ? `，這球跑了 ${cm} 公分` : ''}`); if (this.best >= T.LEAPS_TO_WIN && this.row === this.best) this.c.won(this.best);
   }
   say(): string { return { ready: '等你丟球', chase: '衝去接球', leap: '跳起來接球', return: '咬著球跑回來', fetch: '去撿球', fooled: '被假丟騙了' }[this.phase]; }

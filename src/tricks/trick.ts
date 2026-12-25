@@ -1,6 +1,7 @@
 // What every signature trick has in common, and the helpers it is handed. Tricks direct; they own no buttons.
 import type * as THREE from 'three';
 import type { Sfx } from '../audio/names';
+import type { Feat } from '../core/stickers';
 import type { Pet } from '../pets/pet';
 import type { Stage } from '../world/stage';
 export interface Cast {
@@ -19,6 +20,8 @@ export interface Cast {
   target(p: { x: number; y: number } | null): void;
   /** The player did it: sticker and diary. May be called again with a better number. */
   won(score: number): void;
+  /** Something on the way there that has a sticker of its own. */
+  feat(f: Feat): void;
   /** Fade out what would be in the way: only the helper panel, or the buttons too. */
   clear(what: 'panel' | 'all' | null): void;
   buzz(ms: number): void;
