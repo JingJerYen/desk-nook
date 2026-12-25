@@ -4,6 +4,8 @@
 
 **直接玩：<https://jingjeryen.github.io/desk-nook/>**（AR 請用 Android 的 Chrome 打開）
 
+想先看家具，不想等毛球：<https://jingjeryen.github.io/desk-nook/?try>。六件都做好了，毛球也給很多；在這裡玩的不會存檔，也不會動到原本的存檔和相簿。
+
 七隻寵物都是原創造型，和任何商業角色無關。
 
 ## 執行
@@ -75,6 +77,7 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `src/ui/journal.ts`、`day.ts`、`album.ts`、`stickers.ts`、`photo.ts`、`print.ts` | 手帳的外殼和分頁：每日、相簿、貼紙、點開一張照片、一張相紙的樣子 | 一頁一個檔，外殼只管翻頁 |
 | `src/ui/snap.ts` | 剛拍完的那張卡片 | 要等照片真的存好才說「貼進手帳了」 |
 | `src/core/store.ts` | 狀態、手帳、存檔 | 沒有畫面，可以單獨測試 |
+| `src/core/trial.ts` | 網址加 `?try` 的試玩：家具全有，什麼都不存 | 真的存檔和相簿不會被碰到 |
 | `src/core/pieces.ts` | 十二件配件要什麼毛球、多難、何時打開，還有哪隻寵物給哪種顏色 | 純資料，調整難易度只動這裡 |
 | `src/core/furniture.ts`、`room.ts` | 六件家具要什麼毛球、能擺哪裡；小窩現在怎麼擺、牆上掛哪張照片 | 沒有畫面，可以單獨測試 |
 | `src/core/basket.ts` | 毛球收支、作品星星、誰戴了什麼 | 沒有畫面，可以單獨測試 |

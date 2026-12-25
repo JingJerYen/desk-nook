@@ -7,6 +7,7 @@ import { keepPhoto, type Shot } from './core/photos';
 import { Quality } from './core/quality';
 import { stickerOf, type Way } from './core/stickers';
 import { Store, wish } from './core/store';
+import { isTrial, trialBox } from './core/trial';
 import { Debug } from './debug';
 import type { Species } from './pets/species';
 import { T } from './tuning';
@@ -42,7 +43,7 @@ import { makePiece } from './pets/wearables';
 import { Director } from './tricks/director';
 
 type Tab = 'nook' | 'craft' | 'journal' | 'friends';
-const ui = document.querySelector<HTMLElement>('#ui')!, box = (() => { try { return localStorage; } catch { return null; } })();
+const ui = document.querySelector<HTMLElement>('#ui')!, box = isTrial ? trialBox() : (() => { try { return localStorage; } catch { return null; } })();
 const store = new Store(box), view = new View(document.querySelector('#view')!), stage = new Stage(), ar = new ArDesk(view, stage), quality = new Quality(), sound = new Sound(store.sound), music = new Music(sound, store.music);
 const canShare = self === top; // a page embedded in another site may neither share nor download, so do not offer it
 const home = new Home(view, store.room); let desk: THREE.Group | null = null; view.scene.add(stage.group, home.group); home.refresh(false); home.onLand = () => { sound.play('land'); stage.pet?.brain.bounce(); }; stage.table.onTurn = () => { if (!store.turned) store.turned = true; };

@@ -2,6 +2,7 @@
 // Each one is two records: a card (words, day, little print) that the album reads all at once, and the whole picture, read only when you open it.
 import type { Species } from '../pets/species';
 import { T } from '../tuning';
+import { ALBUM } from './trial';
 /** `id` is the moment it was taken. `focus` says where in the picture the pet is, from 0 to 1, so a print never cuts it off. */
 export interface Shot { id: number; day: string; pet: Species | null; say: string; w: number; h: number; focus: [number, number]; bytes: number; small: Blob | null; /** From before the album, when only the day was written down. */ dayOnly?: true }
 type Stores = { shots: IDBObjectStore; full: IDBObjectStore };
@@ -9,7 +10,7 @@ const MIDDLE: [number, number] = [0.5, 0.55];
 
 function open(): Promise<IDBDatabase> {
   return new Promise((ok, no) => {
-    const r = indexedDB.open('desk-nook-photos', 2);
+    const r = indexedDB.open(ALBUM, 2);
     r.onupgradeneeded = (e) => {
       if (e.oldVersion >= 2) return; const db = r.result, shots = db.createObjectStore('shots', { keyPath: 'id' }), full = db.createObjectStore('full'); shots.createIndex('day', 'day'); if (!db.objectStoreNames.contains('days')) return;
       r.transaction!.objectStore('days').openCursor().onsuccess = (q) => { // the diary used to keep one photo a day; they move into the album as they are, and get their little print later
