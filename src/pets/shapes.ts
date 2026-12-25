@@ -11,7 +11,8 @@ export interface Face {
   brow?: { x: number; y: number; col: string };
   whiskers?: boolean;
 }
-export interface Recipe { parts: Shape[]; paints: Paint[]; face: Face; pivots: { head: V3; ear: V3; tail1: V3; tail2: V3; arm: V3; leg: V3 } }
+/** `bald` marks smooth felt without a coat, such as a bill. */
+export interface Recipe { parts: Shape[]; paints: Paint[]; bald?: Shape[]; face: Face; pivots: { head: V3; ear: V3; tail1: V3; tail2: V3; arm: V3; leg: V3 } }
 const M = { mir: true };
 const H = { bone: 'head' as const }, E = { bone: 'ear' as const, mir: true }, A = { bone: 'arm' as const, mir: true }, L = { bone: 'leg' as const, mir: true };
 
