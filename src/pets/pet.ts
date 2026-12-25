@@ -6,6 +6,7 @@ import { Wardrobe } from './wardrobe';
 import { Animator } from './animator';
 import { dye, type Coat } from './coat';
 import { Brain, type PetEvent, type Surroundings } from './brain';
+import { buttons, sew } from './cloth';
 import { Face } from './face';
 import { decodePet, type PetMeta } from './format';
 import { furMaterial, furUniforms, instanced, skinMaterial } from './fur';
@@ -42,13 +43,13 @@ export class Pet {
   private constructor(readonly species: Species, bin: ArrayBuffer, meta: PetMeta, onEvent: (e: PetEvent) => void, dyed?: Coat) {
     const d = decodePet(bin), geo = new THREE.BufferGeometry(), A = THREE.BufferAttribute;
     geo.setAttribute('position', new A(d.pos, 3)); geo.setAttribute('normal', new A(d.nor, 3, true)); geo.setAttribute('color', new A(dyed ? dye(d.col, dyed) : d.col, 3)); this.size = dyed?.size ?? 1;
-    geo.setAttribute('skinIndex', new A(d.bone, 4)); geo.setAttribute('skinWeight', new A(d.weight, 4, true)); geo.setAttribute('aFur', new A(d.fur, 1, true)); geo.setIndex(new A(d.idx, 1));
-    const rig = (this.rig = new BoneRig(meta, this.body)), skin = new THREE.SkinnedMesh(geo, skinMaterial());
+    geo.setAttribute('skinIndex', new A(d.bone, 4)); geo.setAttribute('skinWeight', new A(d.weight, 4, true)); geo.setAttribute('aFur', new A(d.fur, 1, true)); geo.setIndex(new A(d.idx, 1)); if (d.cloth) geo.setAttribute('aCloth', new A(d.cloth, 4, true));
+    const rig = (this.rig = new BoneRig(meta, this.body)), skin = new THREE.SkinnedMesh(geo, meta.cloth ? sew(skinMaterial(), meta.cloth) : skinMaterial());
     this.fur = instanced(geo, T.FUR_LAYERS_MAX);
-    const coat = new THREE.SkinnedMesh(this.fur, furMaterial(this.uniforms)), eye = new THREE.Matrix4();
+    const coat = new THREE.SkinnedMesh(this.fur, furMaterial(this.uniforms, meta.fleece)), eye = new THREE.Matrix4();
     skin.castShadow = skin.receiveShadow = coat.receiveShadow = true;
     for (const m of [skin, coat]) { m.frustumCulled = false; m.bind(rig.skeleton, eye); this.body.add(m); }
-    const face = new Face(meta, species); rig.attach('head', face.group); this.clothes = new Wardrobe(species, rig, fitFor(species, meta));
+    const face = new Face(meta, species); rig.attach('head', face.group); if (meta.buttons && meta.cloth) rig.attach('body', buttons(meta.buttons.at, meta.buttons.r, meta.cloth.button)); this.clothes = new Wardrobe(species, rig, fitFor(species, meta));
     rig.attach('head', this.mouth, 0, meta.mouth.y - 0.06, meta.mouth.z + T.BALL_RADIUS * 0.75);
     this.height = species === 'guinea' ? 0.68 : 1; this.root.add(this.body);
     this.anim = new Animator(rig, face, this.body);

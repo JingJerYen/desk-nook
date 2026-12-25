@@ -1,18 +1,21 @@
 // The five original pets as sculpting recipes. Front is +z, feet at y = 0, about 1 unit tall.
 import { box, cone, ell, type Paint, type Shape, type V3 } from './sdf';
+import type { ClothLook, Fabric } from './cloth';
 import type { Species } from './species';
 
 export interface Face {
-  eyes: { x: number; y: number; z?: number; r: number; yaw: number; sleepy?: boolean };
-  nose?: { y: number; r: V3; col: string };
+  eyes: { x: number; y: number; z?: number; r: number; yaw: number; sleepy?: boolean; iris?: string };
+  nose?: { y: number; r: V3; col: string; wedge?: boolean };
   nostril?: [number, number];
   mouth: { y: number; w: number; /** A bill is its own mouth, so no smile is drawn. */ bill?: boolean };
   blush: V3;
   brow?: { x: number; y: number; col: string };
   whiskers?: boolean;
 }
+/** Clothes sewn onto the body: fabrics are laid down in order, later ones on top. Buttons sit on the front at x, y. */
+export interface Outfit { look: ClothLook; sewn: [Fabric, Shape][]; buttons: [number, number][]; buttonSize: number }
 /** `bald` marks smooth felt without a coat, such as a bill. */
-export interface Recipe { parts: Shape[]; paints: Paint[]; bald?: Shape[]; face: Face; pivots: { head: V3; ear: V3; tail1: V3; tail2: V3; arm: V3; leg: V3 } }
+export interface Recipe { parts: Shape[]; paints: Paint[]; bald?: Shape[]; fleece?: boolean; outfit?: Outfit; face: Face; pivots: { head: V3; ear: V3; tail1: V3; tail2: V3; arm: V3; leg: V3 } }
 const M = { mir: true };
 const H = { bone: 'head' as const }, E = { bone: 'ear' as const, mir: true }, A = { bone: 'arm' as const, mir: true }, L = { bone: 'leg' as const, mir: true };
 

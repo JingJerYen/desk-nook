@@ -1,48 +1,61 @@
-// Two pets on the way, sculpted but not in the game yet: a teddy bear and a duckling. Same rules as shapes.ts.
+// Two pets on the way, sculpted but not in the game yet: a teddy bear in homemade clothes and a duckling. Same rules as shapes.ts.
+import type { ClothLook } from './cloth';
 import { box, cone, ell } from './sdf';
 import type { Recipe } from './shapes';
 const M = { mir: true }, H = { bone: 'head' as const }, E = { bone: 'ear' as const, mir: true }, A = { bone: 'arm' as const, mir: true }, L = { bone: 'leg' as const, mir: true };
 
-/** An old-fashioned teddy bear: long snout, arms held out, legs stuck out in front so the felt soles show, and a mended tummy. */
-export const bear = (): Recipe => {
-  const K = '#b57a48', T = '#d3a06c', F = '#8a5636', P = '#6f9bb8';
-  const soles = ell([.215, .125, .345], [.066, .072, .034], F, M), patch = box([-.072, .335, .19], [.046, .044, .1], .012);
+export type BearWear = Omit<ClothLook, 'leg'>;
+export const BEAR_WEAR: Record<'garden' | 'autumn', BearWear> = {
+  garden: { cord: '#b98a50', vest: '#f1e7d0', sleeve: '#8f9f58', plaid: ['#eadcc0', '#a8492f', '#3d3436'], button: '#2b2426' },
+  autumn: { cord: '#5f7355', vest: '#f3dfb4', sleeve: '#dd9a3c', plaid: ['#efe3c8', '#4f7d8c', '#8a3d33'], button: '#6b4328' },
+};
+/** A well-loved teddy in curly sand fleece. Someone sewed its clothes from leftovers: corduroy trousers, a plaid shirt that matches its soles, a vest and odd sleeves. Its arms are always held out for a hug. */
+export const bear = (wear: BearWear = BEAR_WEAR.garden): Recipe => {
+  const K = '#b8946a', D = '#8f6c49', T = '#c8a67c';
   return {
-    bald: [soles, patch],
+    fleece: true,
     parts: [
-      ell([0, .265, -.04], [.245, .265, .22], K),
-      ell([0, .645, 0], [.315, .285, .275], K, { ...H, k: .06 }), ell([.14, .56, .08], [.16, .14, .15], K, { ...M, ...H, k: .08 }), ell([0, .56, .27], [.122, .098, .15], T, { ...H, k: .05, sharp: 4 }),
-      ell([.268, .855, -.03], [.108, .106, .055], K, { ...E, k: .025 }),
-      cone([.2, .37, .02], [.325, .215, .1], .078, .084, K, { ...A, k: .035 }), cone([.13, .11, .06], [.205, .115, .24], .1, .098, K, { ...L, k: .04 }), ell([.21, .122, .3], [.096, .102, .05], K, { ...L, k: .03 }),
-      ell([0, .14, -.25], [.06, .056, .055], K, { bone: 'tail1', k: .04 }),
+      ell([0, .19, -.04], [.25, .19, .22], K), ell([0, .09, -.03], [.215, .09, .19], K), ell([0, .33, -.03], [.2, .16, .175], K, { k: .03 }), ell([0, .365, -.035], [.224, .118, .2], K, { k: .012 }), ell([0, .285, -.035], [.262, .026, .232], K, { k: .022 }),
+      ell([0, .68, .01], [.295, .25, .25], K, { ...H, k: .03 }), ell([.13, .6, .07], [.17, .15, .16], K, { ...M, ...H, k: .08 }), ell([0, .59, .24], [.125, .098, .135], K, { ...H, k: .06 }),
+      cone([.21, .845, .005], [.262, .878, .012], .086, .078, K, { ...E, sz: .6, k: .02 }),
+      cone([.17, .4, -.01], [.35, .385, .04], .083, .09, K, { ...A, k: .02 }), ell([.425, .385, .055], [.086, .09, .082], K, { ...A, k: .02 }),
+      cone([.125, .125, .03], [.205, .118, .27], .118, .102, K, { ...L, k: .035 }), ell([.222, .125, .345], [.105, .112, .07], K, { ...L, k: .015 }),
+      ell([0, .15, -.255], [.06, .056, .055], K, { bone: 'tail1', k: .03 }),
     ],
-    paints: [
-      { shape: ell([0, .27, .2], [.14, .165, .12]), col: T, soft: .04 }, { shape: ell([.27, .852, .03], [.062, .06, .045], '', M), col: F, soft: .018 }, { shape: soles, col: F, soft: .008 }, { shape: patch, col: P, soft: .007 },
-    ],
-    face: { eyes: { x: .135, y: .672, r: .04, yaw: .3 }, nose: { y: .607, r: [.044, .031, .024], col: '#4a2f25' }, mouth: { y: .548, w: .044 }, blush: [.225, .575, .17] },
-    pivots: { head: [0, .43, 0], ear: [.255, .79, -.03], tail1: [0, .14, -.22], tail2: [0, .14, -.28], arm: [.2, .38, .02], leg: [.14, .11, .06] },
+    paints: [{ shape: ell([.262, .862, .062], [.05, .036, .03], '', M), col: D, soft: .02 }, { shape: ell([0, .585, .32], [.11, .085, .1]), col: T, soft: .04 }],
+    outfit: {
+      look: { ...wear, leg: [[.125, .125, .03], [.205, .118, .27]] }, buttons: [[0, .4], [0, .315]], buttonSize: .025,
+      sewn: [
+        ['cord', ell([0, .2, -.04], [.3, .2, .27])], ['cord', box([0, .06, -.03], [.25, .1, .24], .01)], ['cord', cone([.125, .125, .03], [.205, .118, .262], .14, .125, '', M)],
+        ['vest', box([0, .385, -.03], [.3, .123, .26], .01)], ['plaid', cone([0, .47, .12], [0, .24, .21], .075, .125)], ['cord', box([0, .16, .1], [.11, .104, .22], .01)],
+        ['sleeve', cone([.225, .402, 0], [.335, .387, .035], .102, .115, '', M)], ['wool', ell([.44, .385, .058], [.1, .12, .11], '', M)],
+        ['wool', ell([0, .69, .02], [.33, .262, .3])], ['wool', ell([.13, .61, .08], [.205, .17, .2], '', M)], ['wool', ell([.228, .125, .365], [.135, .14, .085], '', M)], ['wool', ell([0, .15, -.27], [.066, .062, .06])],
+        ['plaid', ell([.23, .125, .415], [.074, .08, .04], '', M)],
+      ],
+    },
+    face: { eyes: { x: .128, y: .695, r: .034, yaw: .3, iris: '#5a3420' }, nose: { y: .635, r: [.044, .034, .026], col: '#1f191b', wedge: true }, mouth: { y: .567, w: .034 }, blush: [.215, .6, .152] },
+    pivots: { head: [0, .46, 0], ear: [.225, .855, 0], tail1: [0, .15, -.22], tail2: [0, .15, -.28], arm: [.18, .4, 0], leg: [.125, .125, .04] },
   };
 };
 
-/** A plump loaf lying on its tummy with its chin on the desk, two fat cheeks squeezed out beside the bill, wings and webbed feet spread out. Butter yellow with a cocoa cap and back, like a wild duckling. */
+/** Lying flat on its tummy with its chin on the desk, wings and webbed feet spread out. Butter yellow with a cocoa cap and back, like a wild duckling. A plump loaf. */
 export const duck = (): Recipe => {
   const Y = '#ffdf86', B = '#b88d59', O = '#f29a4c', U = '#e07f3a';
-  const bill = [ell([0, .154, .48], [.15, .03, .11], O, { ...H, k: .012, sharp: 6 }), ell([0, .144, .56], [.1, .02, .055], O, { ...H, k: .03, sharp: 6 }), ell([.125, .166, .5], [.042, .021, .055], O, { ...M, ...H, k: .025, sharp: 6 }), ell([0, .11, .48], [.112, .026, .1], U, { ...H, k: .006, sharp: 6 })];
+  const chin = .15, top = .505, wing = .45;
+  const bill = [ell([0, chin + .004, .48], [.15, .03, .11], O, { ...H, k: .012, sharp: 6 }), ell([0, chin - .006, .56], [.1, .02, .055], O, { ...H, k: .03, sharp: 6 }), ell([.125, chin + .016, .5], [.042, .021, .055], O, { ...M, ...H, k: .025, sharp: 6 }), ell([0, chin - .04, .48], [.112, .026, .1], U, { ...H, k: .006, sharp: 6 })];
   const feet = [ell([.19, .05, -.52], [.07, .03, .12], O, { ...L, k: .014, sharp: 5 }), ...[[.13, -.62], [.205, -.645], [.275, -.605]].map(([x, z]) => ell([x, .048, z], [.035, .028, .05], O, { ...L, k: .03, sharp: 5 }))];
-  const cheek = ell([.238, .19, .358], [.128, .115, .12], Y, { ...M, ...H, k: .014 }), fold = ell([.236, .172, .356], [.142, .125, .132], '', M);
   return {
     bald: [...bill, ...feet],
     parts: [
       ell([0, .2, -.17], [.32, .205, .36], Y),
-      ell([0, .25, .21], [.29, .25, .26], Y, { ...H, k: .1 }), ell([.12, .14, .27], [.16, .13, .16], Y, { ...M, ...H, k: .08 }), cheek, ...bill,
-      cone([-.01, .475, .19], [-.032, .545, .18], .036, .016, B, { bone: 'ear', k: .04 }), cone([.015, .475, .18], [.055, .53, .16], .034, .015, B, { bone: 'ear', k: .04 }),
-      cone([.27, .16, -.17], [.46, .055, -.15], .07, .045, Y, { ...A, sz: 2, k: .04 }), cone([0, .25, -.47], [0, .37, -.6], .09, .026, Y, { bone: 'tail1', k: .06 }), ...feet,
+      ell([0, .25, .21], [.29, .25, .26], Y, { ...H, k: .1 }), ell([.15, .155, .27], [.18, .14, .165], Y, { ...M, ...H, k: .08 }), ...bill,
+      cone([-.01, top - .03, .19], [-.032, top + .04, .18], .036, .016, B, { bone: 'ear', k: .04 }), cone([.015, top - .03, .18], [.055, top + .025, .16], .034, .015, B, { bone: 'ear', k: .04 }),
+      cone([.27, .16, -.1], [wing, .055, -.04], .07, .045, Y, { ...A, sz: 2, k: .04 }), cone([0, .25, -.47], [0, .37, -.6], .09, .026, Y, { bone: 'tail1', k: .06 }), ...feet,
     ],
     paints: [
-      { shape: ell([0, .535, .09], [.19, .12, .22]), col: B, soft: .03 }, { shape: ell([0, .43, -.24], [.19, .09, .22]), col: B, soft: .035 }, { shape: ell([.495, .05, -.15], [.07, .08, .14], '', M), col: B, soft: .025 },
-      { shape: fold, col: '#f0bd5c', soft: .022 }, { shape: cheek, col: Y, soft: .02 }, ...bill.map((shape) => ({ shape, col: shape.col, soft: .006 })),
+      { shape: ell([0, top + .03, .09], [.19, .12, .22]), col: B, soft: .03 }, { shape: ell([0, .43, -.24], [.19, .09, .22]), col: B, soft: .035 }, { shape: ell([wing + .035, .05, -.04], [.07, .08, .14], '', M), col: B, soft: .025 },
     ],
-    face: { eyes: { x: .14, y: .318, r: .037, yaw: .36 }, mouth: { y: .126, w: .034, bill: true }, blush: [.262, .205, .465] },
-    pivots: { head: [0, .2, .03], ear: [0, .475, .19], tail1: [0, .25, -.44], tail2: [0, .32, -.54], arm: [.27, .17, -.17], leg: [.19, .06, -.42] },
+    face: { eyes: { x: .165, y: .262, r: .037, yaw: .42 }, mouth: { y: chin - .024, w: .034, bill: true }, blush: [.25, .175, .39] },
+    pivots: { head: [0, .2, .03], ear: [0, top - .03, .19], tail1: [0, .25, -.44], tail2: [0, .32, -.54], arm: [.27, .17, -.1], leg: [.19, .06, -.42] },
   };
 };
