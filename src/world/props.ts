@@ -1,6 +1,5 @@
-// Models for the things on the desk: wool ball, food bowl, landing ring, rug, and the camera-free desk.
+// Models for the things on the desk: wool ball, landing ring, rug, and the camera-free desk.
 import * as THREE from 'three';
-import { INFO, type Species } from '../pets/species';
 import { feltMesh } from '../pets/fur';
 import { T } from '../tuning';
 import type { Edge } from './marker';
@@ -13,20 +12,6 @@ export function yarnBall(): THREE.Group {
   const g = new THREE.Group(), r = T.BALL_RADIUS; add(g, new THREE.SphereGeometry(r * 0.93, 24, 18), mat('#6f8fd0', 0.95));
   for (let i = 0; i < 9; i++) { const t = add(g, new THREE.TorusGeometry(r * 0.9, r * 0.11, 6, 30), mat(i % 3 ? '#7c9bdc' : '#9db6ea', 0.95)); t.rotation.set(i * 0.7, i * 1.1, i * 0.4); }
   return g;
-}
-export function bowl(species: Species): { group: THREE.Group; food: THREE.Object3D[] } {
-  const g = new THREE.Group(), profile = [[0, 0], [0.17, 0], [0.2, 0.03], [0.235, 0.12], [0.215, 0.13], [0.18, 0.055], [0, 0.045]].map(([x, y]) => new THREE.Vector2(x, y));
-  add(g, new THREE.LatheGeometry(profile, 36), mat('#f3afa6', 0.35)); const food: THREE.Object3D[] = [], cols = INFO[species].foodCol;
-  for (let i = 0; i < 11; i++) {
-    const a = i * 2.4, r = 0.045 * Math.sqrt(i), y = 0.1 + (i % 3) * 0.012, m = mat(cols[i % cols.length], 0.8); let p: THREE.Mesh;
-    if (species === 'cat') p = add(g, new THREE.SphereGeometry(1, 12, 8).scale(0.07, 0.014, 0.022), m, Math.cos(a) * r, y, Math.sin(a) * r);
-    else if (species === 'dog') p = add(g, new THREE.CylinderGeometry(0.045, 0.045, 0.028, 16), m, Math.cos(a) * r, y, Math.sin(a) * r);
-    else if (species === 'capybara') p = add(g, new THREE.CylinderGeometry(0.07, 0.07, 0.03, 3), m, Math.cos(a) * r, y, Math.sin(a) * r);
-    else if (species === 'koala') p = add(g, new THREE.SphereGeometry(1, 12, 8).scale(0.085, 0.006, 0.032), m, Math.cos(a) * r, y, Math.sin(a) * r);
-    else p = add(g, new THREE.CylinderGeometry(0.007, 0.007, 0.26, 5).rotateZ(Math.PI / 2), m, Math.cos(a) * r * 0.5, y, Math.sin(a) * r * 0.5);
-    p.rotation.y = a * 1.7; food.push(p);
-  }
-  return { group: g, food };
 }
 /** Felt ring that hugs the real desk while the player chooses a spot. */
 export function landingRing(): THREE.Group {

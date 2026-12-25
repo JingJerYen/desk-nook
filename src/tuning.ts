@@ -40,6 +40,7 @@ export const T = {
   HAPPY_TIME: 1.15,
   HAPPY_JUMP: 0.3,
   EAT_TIME: 2.8,
+  LEFTOVERS: 1.2, // seconds the bones, rinds and twigs stay after a meal
   GREET_TIME: 1.3,
   TOUCH_GLOW: 0.7, // how long the happy face stays after the last stroke
   SLEEP_AFTER: 75, // idle this long and the pet dozes off

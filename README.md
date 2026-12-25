@@ -52,6 +52,7 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `music/band.mjs`、`scripts/mix-music.mjs` | 讓樂器照譜演奏，混成 `public/music/` 的 mp3 | 演奏方式和譜分開；樂器錄音都是 CC0，來源在 `music/CREDITS.md` |
 | `src/audio/ear.ts` | 用麥克風分辨塑膠袋聲 | 判斷規則沒有畫面，可以單獨測試 |
 | `src/world/marker.ts` | 圈出真的杯子、畫出真的桌緣 | 只做測量，不管之後拿來玩什麼 |
+| `src/world/meals.ts` | 五隻寵物各自的餐點、餐具和吃剩的東西 | 換菜單只動這裡 |
 | `src/world/toys.ts` | 互動用的道具和隱形遮擋物 | 道具外觀和規則分開 |
 | `src/world/stage.ts` | 桌面上的規則：餵食、丟球、叫牠 | AR 和虛擬桌面共用同一份 |
 | `src/world/turntable.ts` | 小窩裡用手指轉寵物，過一會兒自己轉回來 | 沒有畫面，可以單獨測試；手感在 `tuning.ts` 的 `SPIN_*` |
