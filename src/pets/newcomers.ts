@@ -24,24 +24,25 @@ export const bear = (): Recipe => {
   };
 };
 
-/** Lying flat on its tummy with its chin on the desk, wings and webbed feet spread out. Butter yellow with a cocoa cap and back, like a wild duckling. `flat` runs from 0, a plump loaf, to 1, a puddle. */
-export const duck = (flat = 0): Recipe => {
-  const Y = '#ffdf86', B = '#b88d59', O = '#f29a4c', U = '#e07f3a', at = (loaf: number, puddle: number) => loaf + (puddle - loaf) * flat;
-  const chin = at(.15, .115), top = at(.505, .375), wing = at(.45, .53);
-  const bill = [ell([0, chin + .004, .48], [.15, .03, .11], O, { ...H, k: .012, sharp: 6 }), ell([0, chin - .006, .56], [.1, .02, .055], O, { ...H, k: .03, sharp: 6 }), ell([.125, chin + .016, .5], [.042, .021, .055], O, { ...M, ...H, k: .025, sharp: 6 }), ell([0, chin - .04, .48], [.112, .026, .1], U, { ...H, k: .006, sharp: 6 })];
+/** A plump loaf lying on its tummy with its chin on the desk, two fat cheeks squeezed out beside the bill, wings and webbed feet spread out. Butter yellow with a cocoa cap and back, like a wild duckling. */
+export const duck = (): Recipe => {
+  const Y = '#ffdf86', B = '#b88d59', O = '#f29a4c', U = '#e07f3a';
+  const bill = [ell([0, .154, .48], [.15, .03, .11], O, { ...H, k: .012, sharp: 6 }), ell([0, .144, .56], [.1, .02, .055], O, { ...H, k: .03, sharp: 6 }), ell([.125, .166, .5], [.042, .021, .055], O, { ...M, ...H, k: .025, sharp: 6 }), ell([0, .11, .48], [.112, .026, .1], U, { ...H, k: .006, sharp: 6 })];
   const feet = [ell([.19, .05, -.52], [.07, .03, .12], O, { ...L, k: .014, sharp: 5 }), ...[[.13, -.62], [.205, -.645], [.275, -.605]].map(([x, z]) => ell([x, .048, z], [.035, .028, .05], O, { ...L, k: .03, sharp: 5 }))];
+  const cheek = ell([.238, .19, .358], [.128, .115, .12], Y, { ...M, ...H, k: .014 }), fold = ell([.236, .172, .356], [.142, .125, .132], '', M);
   return {
     bald: [...bill, ...feet],
     parts: [
-      ell([0, at(.2, .13), -.17], [at(.32, .385), at(.205, .135), at(.36, .39)], Y),
-      ell([0, at(.25, .19), .21], [at(.29, .315), at(.25, .175), .26], Y, { ...H, k: .1 }), ell([.15, at(.155, .115), .27], [at(.18, .21), at(.14, .115), .165], Y, { ...M, ...H, k: .08 }), ...bill,
-      cone([-.01, top - .03, .19], [-.032, top + .04, .18], .036, .016, B, { bone: 'ear', k: .04 }), cone([.015, top - .03, .18], [.055, top + .025, .16], .034, .015, B, { bone: 'ear', k: .04 }),
-      cone([.27, at(.16, .11), -.1], [wing, .055, -.04], .07, .045, Y, { ...A, sz: 2, k: .04 }), cone([0, at(.25, .16), -.47], [0, at(.37, .27), -.6], .09, .026, Y, { bone: 'tail1', k: .06 }), ...feet,
+      ell([0, .2, -.17], [.32, .205, .36], Y),
+      ell([0, .25, .21], [.29, .25, .26], Y, { ...H, k: .1 }), ell([.12, .14, .27], [.16, .13, .16], Y, { ...M, ...H, k: .08 }), cheek, ...bill,
+      cone([-.01, .475, .19], [-.032, .545, .18], .036, .016, B, { bone: 'ear', k: .04 }), cone([.015, .475, .18], [.055, .53, .16], .034, .015, B, { bone: 'ear', k: .04 }),
+      cone([.27, .16, -.17], [.46, .055, -.15], .07, .045, Y, { ...A, sz: 2, k: .04 }), cone([0, .25, -.47], [0, .37, -.6], .09, .026, Y, { bone: 'tail1', k: .06 }), ...feet,
     ],
     paints: [
-      { shape: ell([0, top + .03, .09], [.19, .12, .22]), col: B, soft: .03 }, { shape: ell([0, at(.43, .29), -.24], [.19, .09, .22]), col: B, soft: .035 }, { shape: ell([wing + .035, .05, -.04], [.07, .08, .14], '', M), col: B, soft: .025 },
+      { shape: ell([0, .535, .09], [.19, .12, .22]), col: B, soft: .03 }, { shape: ell([0, .43, -.24], [.19, .09, .22]), col: B, soft: .035 }, { shape: ell([.495, .05, -.15], [.07, .08, .14], '', M), col: B, soft: .025 },
+      { shape: fold, col: '#f0bd5c', soft: .022 }, { shape: cheek, col: Y, soft: .02 }, ...bill.map((shape) => ({ shape, col: shape.col, soft: .006 })),
     ],
-    face: { eyes: { x: .165, y: at(.262, .2), r: .037, yaw: .42 }, mouth: { y: chin - .024, w: .034, bill: true }, blush: [.25, at(.175, .13), .39] },
-    pivots: { head: [0, at(.2, .13), .03], ear: [0, top - .03, .19], tail1: [0, at(.25, .16), -.44], tail2: [0, at(.32, .23), -.54], arm: [.27, at(.17, .12), -.1], leg: [.19, .06, -.42] },
+    face: { eyes: { x: .14, y: .318, r: .037, yaw: .36 }, mouth: { y: .126, w: .034, bill: true }, blush: [.262, .205, .465] },
+    pivots: { head: [0, .2, .03], ear: [0, .475, .19], tail1: [0, .25, -.44], tail2: [0, .32, -.54], arm: [.27, .17, -.17], leg: [.19, .06, -.42] },
   };
 };

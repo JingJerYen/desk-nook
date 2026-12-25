@@ -42,7 +42,7 @@ export class Face {
     if (meta.whiskers) for (const s of [1, -1]) meta.whiskers.forEach(([x, y, z], q) => g.add(new THREE.Mesh(line([[s * x, y, z], [s * 0.33, y + 0.008 - q * 0.02, 0.3], [s * 0.45, y + 0.01 - q * 0.045, 0.24]], 0.0036), matte('#fffaf2'))));
     for (const p of mouth.smile) g.add(new THREE.Mesh(line(p, 0.0065), gloss('#4a2b2b')));
     const k = mouth.w * 0.8, hole = new THREE.Mesh(ball(k, k * 0.9, 0.02), gloss('#7a2d33')), tongue = new THREE.Mesh(ball(k * 0.66, k * 0.5, 0.018), matte('#f28a8a'));
-    hole.rotation.x = tongue.rotation.x = 0.25; tongue.position.set(0, -k * 0.35, 0.008); this.openMouth.add(hole, tongue); this.openMouth.position.set(0, mouth.y - 0.014, mouth.z - 0.002); g.add(this.openMouth);
+    hole.rotation.x = tongue.rotation.x = 0.25; tongue.position.set(0, -k * 0.35, 0.008); if (mouth.smile.length) this.openMouth.add(hole, tongue); this.openMouth.position.set(0, mouth.y - 0.014, mouth.z - 0.002); g.add(this.openMouth);
     this.restingMouth = species === 'dog' ? 1 : 0; this.setEyes('open'); this.setMouth(0);
   }
   private restingMouth: number;
