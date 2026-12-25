@@ -72,14 +72,14 @@ export class Pet {
   }
   /** Distance along a stage-space ray to the pet's body, or null when it misses. */
   hit(ray: THREE.Ray): number | null {
-    const r = ray.clone().applyMatrix4(this.root.matrix.clone().invert()), s = new THREE.Sphere(), p = new THREE.Vector3(); let best: number | null = null;
-    for (const [y, z, rad] of TOUCH[this.species === 'guinea' ? 'low' : 'tall']) { s.set(new THREE.Vector3(0, y + this.pose.y / this.size, z), rad * 1.08); if (r.intersectSphere(s, p)) { const d = p.distanceTo(r.origin); best = best === null ? d : Math.min(best, d); } }
+    this.body.updateMatrix(); const r = ray.clone().applyMatrix4(this.root.matrix.clone().invert()), s = new THREE.Sphere(), p = new THREE.Vector3(); let best: number | null = null;
+    for (const [y, z, rad] of TOUCH[this.species === 'guinea' ? 'low' : 'tall']) { s.set(new THREE.Vector3(0, y, z).applyMatrix4(this.body.matrix), rad * 1.08); if (r.intersectSphere(s, p)) { const d = p.distanceTo(r.origin); best = best === null ? d : Math.min(best, d); } }
     return best;
   }
   /** Hang something on its head, in rest-pose coordinates. */
   pin(o: THREE.Object3D, x: number, y: number, z: number): void { this.rig.attach('head', o, x, y, z); }
   /** Put the pet somewhere at once, without the glide from its last position. */
   place(x: number, z: number, yaw: number): void { this.brain.settle(x, z, yaw); this.before = { x, y: 0, z, yaw }; }
-  stroke(dt: number, direction: number): void { this.anim.touched = T.TOUCH_GLOW; this.anim.lean += (THREE.MathUtils.clamp(direction, -1, 1) - this.anim.lean) * Math.min(1, dt * 8); this.brain.wake(); }
+  stroke(dt: number, direction: number): void { this.anim.touched = T.TOUCH_GLOW; this.anim.lean += (THREE.MathUtils.clamp(direction, -1, 1) - this.anim.lean) * Math.min(1, dt * 8); this.brain.love(dt); }
   dispose(): void { this.root.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); for (const m of [o.material].flat()) m.dispose(); } }); }
 }

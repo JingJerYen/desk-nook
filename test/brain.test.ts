@@ -14,7 +14,16 @@ describe('brain', () => {
   it('stays on its rug at home', () => { const b = new Brain('guinea', () => {}); run(b, 60, () => around({ roam: 0 })); expect(Math.hypot(b.x, b.z)).toBe(0); });
   it('never wanders past its radius', () => { const b = new Brain('guinea', () => {}); let far = 0; run(b, 120, () => around(), () => { far = Math.max(far, Math.hypot(b.x, b.z)); b.wake(); }); expect(far).toBeGreaterThan(0.2); expect(far).toBeLessThanOrEqual(1.25); });
   it('dozes off when left alone and wakes when touched', () => { const { b, log } = make('koala'); run(b, T.SLEEP_AFTER + 10, () => around()); expect(b.mood).toBe('sleep'); b.wake(); expect(b.mood).toBe('idle'); expect(log).toContain('woke'); });
-  it('ignores a call while eating', () => { const { b } = make(); b.noticeBowl(); run(b, 2, () => around({ bowl: { x: 0, z: 0.4, left: 1 } })); expect(b.mood).toBe('eat'); b.call({ x: 0, z: 4 }); expect(b.mood).toBe('eat'); });
+  it('still answers when you keep calling', () => { const { b, log } = make('cat'); run(b, 4, () => around(), () => { if (Math.random() < 0.2) b.call({ x: 0, z: 4 }); }); expect(log).toContain('greeted'); });
+  it('answers even when it is already next to you', () => { const { b, log } = make('koala'); b.settle(0, 1.1); b.call({ x: 0, z: 4 }); run(b, 0.2, () => around()); expect(b.answering).toBe(true); run(b, 2, () => around()); expect(log).toContain('greeted'); });
+  it.each(SPECIES)('%s rolls over when petted, then sleeps, and a tap gets it up', (s) => {
+    const { b, log } = make(s), pet = () => b.love(T.STEP); run(b, T.CUDDLE_AFTER - 0.5, () => around(), pet); expect(b.cozy).toBe(false); run(b, 1, () => around(), pet); expect(b.mood).toBe('cuddle'); expect(log).toContain('melted');
+    run(b, T.DOZE_AFTER - T.CUDDLE_AFTER, () => around(), pet); expect(b.mood).toBe('sleep'); expect(b.cozy).toBe(true); run(b, 3, () => around(), pet); expect(b.mood).toBe('sleep'); b.wake(); expect(b.mood).toBe('idle'); expect(b.cozy).toBe(false);
+  });
+  it('gets up by itself when the petting stops, and short breaks do not matter', () => { const { b } = make('dog'); let t = 0; run(b, T.CUDDLE_AFTER * 1.6, () => around(), () => { t += T.STEP; if (t % 1 > 0.3) b.love(T.STEP); }); expect(b.mood).toBe('cuddle'); run(b, T.CUDDLE_STAY + 1, () => around()); expect(b.cozy).toBe(false); });
+  it('stays put while being petted', () => { const b = new Brain('guinea', () => {}); run(b, T.CUDDLE_AFTER - 0.2, () => around(), () => b.love(T.STEP)); expect(Math.hypot(b.x, b.z)).toBe(0); });
+  it('eats first, even when it was lying down', () => { const { b, log } = make('capybara'); run(b, T.CUDDLE_AFTER + 1, () => around(), () => b.love(T.STEP)); b.noticeBowl(); expect(b.cozy).toBe(false); run(b, 6, () => around({ bowl: { x: 0, z: 0.8, left: 1 } })); expect(log).toContain('ate'); });
+  it('ignores a call while eating', () => { const { b } = make(); b.noticeBowl(); run(b, 2, () => around({ bowl: { x: 0, z: 0.4, left: 1 } })); expect(b.mood).toBe('eat'); expect(b.call({ x: 0, z: 4 })).toBe(false); expect(b.mood).toBe('eat'); });
 });
 describe('ball', () => {
   it.each([[0, 0], [0.9, -0.6], [-1.1, 0.2]])('lands near %f, %f from any phone height, then stops inside the fence', (x, z) => {

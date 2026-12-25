@@ -10,7 +10,7 @@ export type Task = 'feed' | 'brush' | 'play';
 export const TASKS: Task[] = ['feed', 'brush', 'play'];
 export type PetState = Record<Need, number>;
 /** `tricks` and what follows came later, so pages saved before then lack them. `combed` and `spun` are the wool given that day. */
-export interface Count { feed: number; fetch: number; brush: number; stroke: number; tricks?: number; best?: number; combed?: boolean; spun?: number }
+export interface Count { feed: number; fetch: number; brush: number; stroke: number; tricks?: number; best?: number; melted?: boolean; combed?: boolean; spun?: number }
 /** Focus time runs on the clock, not on frames, so it survives a locked screen or a reload. */
 export interface Focus { start: number; end: number; peeks: number }
 export interface Page { done: Partial<Record<Task, Species>>; counts: Partial<Record<Species, Count>>; stars?: Species[]; made?: PieceId[] }
@@ -62,6 +62,9 @@ export class Store {
   brush(distance: number): void { const c = this.count(); c.brush += distance; this.gain({ clean: distance * T.GAIN_BRUSH_PER_UNIT, bond: distance * 0.3 }, false); if (c.brush >= T.BRUSH_FOR_STICKER) { this.finish('brush'); this.basket.brushed(this.active); } else this.onChange(); }
   stroke(seconds: number): void { const c = this.count(); c.stroke += seconds; this.gain({ bond: (seconds * T.GAIN_STROKE_PER_SECOND) / 5 }, false); }
 
+  /** Petted until it rolled over. */
+  melted(): void { this.count().melted = true; this.save(); }
+
   /** `score` is whatever that pet counts: catches, yuzu, rounds of hay, minutes. The diary keeps the best; minutes add up. */
   trick(score: number, who = this.active): void {
     const c = this.count(who), page = this.data.pages[this.today], stars = (page.stars ??= []), first = !stars.includes(who); c.tricks = (c.tricks ?? 0) + 1; c.best = who === 'koala' ? (c.best ?? 0) + score : Math.max(c.best ?? 0, score);
@@ -103,12 +106,13 @@ export function wish(s: Store): { text: string; task: Task | null } {
 const TRICK_LINE: Record<Species, (n: number) => string> = {
   cat: (n) => `推了 ${n} 次東西下桌，被你接住三次才認輸`, dog: (n) => `跳起來連續接到 ${n} 顆球`, koala: (n) => `抱著筆筒陪你專心 ${n} 分鐘`, capybara: (n) => `泡了熱水澡，頭上疊了 ${n} 顆柚子`, guinea: () => '聽到塑膠袋聲，帶著芝麻和米粒衝過來',
 };
+const MELT_LINE: Record<Species, string> = { cat: '被摸到翻肚子', dog: '被摸到翻肚子踢腿', koala: '抱著你的手指不放', capybara: '舒服到整隻倒下來', guinea: '被摸到融化成一灘' };
 /** The diary sentence that writes itself from what happened that day. */
 export function diary(page: Page, nameOf: (s: Species) => string): string[] {
   const made = page.made?.length ? [`戳好了${page.made.map((p) => PIECE[p].name).join('、')}。`] : [];
   return [...SPECIES.flatMap((s) => {
     const c = page.counts[s]; if (!c) return []; const { food } = INFO[s], name = nameOf(s), bits: string[] = [];
-    if (c.feed) bits.push(`吃了 ${c.feed} 份${food}`); if (c.fetch) bits.push(`追回 ${c.fetch} 次球`); if (c.brush >= T.BRUSH_FOR_STICKER) bits.push('梳得蓬蓬的'); if (c.stroke > 8) bits.push('被摸到瞇起眼睛'); if (c.best) bits.push(TRICK_LINE[s](c.best));
+    if (c.feed) bits.push(`吃了 ${c.feed} 份${food}`); if (c.fetch) bits.push(`追回 ${c.fetch} 次球`); if (c.brush >= T.BRUSH_FOR_STICKER) bits.push('梳得蓬蓬的'); if (c.melted) bits.push(MELT_LINE[s]); else if (c.stroke > 8) bits.push('被摸到瞇起眼睛'); if (c.best) bits.push(TRICK_LINE[s](c.best));
     return bits.length ? [`${name}${bits.join('，')}。`] : [];
   }), ...made];
 }

@@ -11,14 +11,16 @@ export interface Surroundings {
   viewer: Spot; // where the player is, flattened onto the desk
   roam: number; // how far from the centre it may go; 0 in the nook, where it stays on its rug
 }
-export type Mood = 'idle' | 'walk' | 'chase' | 'carry' | 'toBowl' | 'eat' | 'happy' | 'greet' | 'sleep' | 'act';
-export type PetEvent = 'land' | 'ate' | 'fetched' | 'greeted' | 'picked' | 'dropped' | 'woke';
+export type Mood = 'idle' | 'walk' | 'chase' | 'carry' | 'toBowl' | 'eat' | 'happy' | 'greet' | 'cuddle' | 'sleep' | 'act';
+export type PetEvent = 'land' | 'ate' | 'fetched' | 'greeted' | 'melted' | 'picked' | 'dropped' | 'woke';
 
 /** What a signature trick tells the pet to do, step by step. */
 export interface Cue { pose: Pose; time: number; goal: (Spot & { stop: number; speed: number }) | null; there: boolean; face: Spot | null; at: (Spot & { y: number }) | null }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** How often each species picks an idle quirk: wander about, hop on the spot, or just sit. */
 const QUIRK: Record<Species, { wander: number; popcorn: number }> = { cat: { wander: .45, popcorn: .05 }, dog: { wander: .5, popcorn: .3 }, koala: { wander: .15, popcorn: 0 }, capybara: { wander: .2, popcorn: 0 }, guinea: { wander: .45, popcorn: .45 } };
+/** Jumps for joy when called. The other two are glad in a calmer way. */
+const GLAD_JUMPS: Record<Species, number> = { cat: 1, dog: 3, koala: 0, capybara: 0, guinea: 4 };
 
 export class Brain {
   x = 0; z = 0; yaw = 0; y = 0;
@@ -31,16 +33,28 @@ export class Brain {
   private wait = 1.5;
   private pause = 0;
   private still = 0;
+  /** Seconds of petting so far, and how long ago the hand last moved. */
+  private bliss = 0; private alone = 99;
+  private snug = false; private arrived = false;
   constructor(readonly species: Species, private emit: (e: PetEvent) => void, private rnd: () => number = Math.random) {}
 
-  private enter(m: Mood): void { this.mood = m; this.moodTime = 0; if (m !== 'idle') this.still = 0; }
+  private enter(m: Mood): void { this.mood = m; this.moodTime = 0; if (m !== 'idle') this.still = 0; if (m !== 'sleep') this.snug = false; }
   private rest(): void { this.enter('idle'); this.wait = T.IDLE_MIN + this.rnd() * (T.IDLE_MAX - T.IDLE_MIN); }
   get busy(): boolean { return this.mood === 'eat' || this.mood === 'toBowl' || this.mood === 'chase' || this.mood === 'carry' || this.mood === 'act'; }
 
-  /** Any touch or command wakes a sleeping pet. */
-  wake(): void { this.still = 0; if (this.mood === 'sleep') { this.emit('woke'); this.rest(); } }
+  /** Rolled over or melted by petting, awake or asleep. */
+  get cozy(): boolean { return this.mood === 'cuddle' || (this.mood === 'sleep' && this.snug); }
+  /** Called, and now showing how glad it is. */
+  get answering(): boolean { return this.mood === 'greet' && this.arrived; }
+  get loved(): boolean { return this.alone < T.LOVE_PAUSE; }
+
+  /** A tap or a command wakes a sleeping pet and gets it back on its feet. */
+  wake(): void { this.still = this.bliss = 0; if (this.mood === 'sleep') { this.emit('woke'); this.rest(); } else if (this.mood === 'cuddle') this.rest(); }
+  /** A hand or a brush moving over it. Never wakes it; enough of this makes it roll over, then sleep. */
+  love(dt: number): void { if (this.busy) return; this.still = this.alone = 0; this.bliss += dt; if (this.mood === 'walk') this.rest(); }
   walkTo(p: Spot): void { if (this.busy) return; this.wake(); this.target = { ...p }; this.enter('walk'); }
-  call(viewer: Spot): void { if (this.busy) return; this.wake(); const d = Math.hypot(viewer.x, viewer.z) || 1, r = Math.min(d, 1.1); this.target = { x: (viewer.x / d) * r, z: (viewer.z / d) * r }; this.enter('greet'); }
+  /** False when it has its paws full. Calling again while it is on its way changes nothing, so it always gets to answer. */
+  call(viewer: Spot): boolean { if (this.busy) return false; if (this.mood === 'greet') return true; this.wake(); this.arrived = false; const d = Math.hypot(viewer.x, viewer.z) || 1, r = Math.min(d, 1.1); this.target = { x: (viewer.x / d) * r, z: (viewer.z / d) * r }; this.enter('greet'); return true; }
   noticeBall(): void { if (this.mood === 'act' || this.mood === 'eat' || this.mood === 'toBowl') return; this.wake(); this.enter('chase'); }
   noticeBowl(): void { this.wake(); this.enter('toBowl'); }
   cheer(): void { this.enter('happy'); }
@@ -49,20 +63,23 @@ export class Brain {
   /** The trick is over: back to its own mind. */
   release(): void { if (this.mood !== 'act') return; this.y = 0; this.act('stand'); this.rest(); }
   /** A little jump on the spot, for pure joy. */
-  bounce(): void { if (!this.hop) this.startHop(this.x, this.z, 1); }
+  bounce(): void { if (!this.hop && !this.cozy) this.startHop(this.x, this.z, 1); }
   settle(x = 0, z = 0, yaw = 0): void { this.x = x; this.z = z; this.yaw = yaw; this.y = 0; this.hop = null; this.pause = 0; this.rest(); }
   sleep(): void { if (!this.busy) this.enter('sleep'); }
 
   step(dt: number, w: Surroundings): void {
-    this.moodTime += dt; if (this.mood === 'act') { this.cue.time += dt; const at = this.cue.at; if (at) { this.hop = null; this.x = at.x; this.y = at.y; this.z = at.z; } }
+    this.moodTime += dt; this.alone += dt; if (!this.loved) this.bliss = Math.max(0, this.bliss - dt); if (this.mood === 'act') { this.cue.time += dt; const at = this.cue.at; if (at) { this.hop = null; this.x = at.x; this.y = at.y; this.z = at.z; } }
     if (this.hop) { this.advanceHop(dt); return; }
     if (this.pause > 0) { this.pause -= dt; return; }
     switch (this.mood) {
       case 'idle': this.idle(dt, w); break;
       case 'walk': if (this.approach(this.target, 0.05, dt)) this.rest(); break;
       case 'greet':
-        if (w.roam && this.moodTime < 4 && !this.approach(this.target, 0.15, dt)) { this.moodTime = Math.min(this.moodTime, 3.9); break; }
-        if (this.face(w.viewer, dt) && this.moodTime > T.GREET_TIME) { this.emit('greeted'); this.enter('happy'); } break;
+        if (!this.arrived) { if (w.roam && this.moodTime < T.CALL_PATIENCE && !this.approach(this.target, 0.15, dt, T.CALL_SPEED)) break; if (this.face(w.viewer, dt)) { this.arrived = true; this.moodTime = 0; } break; }
+        this.face(w.viewer, dt); this.y = Math.abs(Math.sin((this.moodTime / T.GREET_TIME) * Math.PI * GLAD_JUMPS[this.species])) * T.HAPPY_JUMP * 0.8;
+        if (this.moodTime > T.GREET_TIME) { this.y = 0; this.emit('greeted'); this.enter('happy'); } break;
+      case 'cuddle':
+        this.face(w.viewer, dt * 0.5); if (this.bliss > T.DOZE_AFTER) { this.enter('sleep'); this.snug = true; } else if (this.alone > T.CUDDLE_STAY) { this.wake(); this.bounce(); } break;
       case 'chase':
         if (!w.ball) { this.rest(); break; }
         if (this.approach(w.ball, 0.36, dt, T.CHASE_SPEEDUP) && w.ball.resting) { this.emit('picked'); const d = Math.hypot(w.viewer.x, w.viewer.z) || 1; this.target = { x: (w.viewer.x / d) * 0.9, z: (w.viewer.z / d) * 0.9 }; this.enter('carry'); } break;
@@ -82,6 +99,7 @@ export class Brain {
 
   private idle(dt: number, w: Surroundings): void {
     this.still += dt; this.wait -= dt; this.face(w.viewer, dt * 0.25);
+    if (this.loved) { if (this.bliss > T.CUDDLE_AFTER) { this.enter('cuddle'); this.emit('melted'); } return; } // nobody walks off in the middle of being petted
     if (this.still > T.SLEEP_AFTER) { this.enter('sleep'); return; }
     if (this.wait > 0) return;
     const q = QUIRK[this.species], roll = this.rnd(); this.wait = T.IDLE_MIN + this.rnd() * (T.IDLE_MAX - T.IDLE_MIN);

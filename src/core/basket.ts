@@ -26,7 +26,8 @@ export class Basket {
   brushed(s: Species): void { const c = this.store.countOf(s); if (c.combed) return; c.combed = true; this.add(s, T.WOOL_BRUSH); }
   tricked(s: Species, n = 1): void { const c = this.store.countOf(s), got = Math.min(n, T.WOOL_TRICKS_A_DAY - (c.spun ?? 0)); if (got <= 0) return; c.spun = (c.spun ?? 0) + got; this.add(s, got); }
   /** How many more balls this pet can still give today. */
-  leftToday(s: Species): number { const c = this.store.page().counts[s]; return (c?.combed ? 0 : T.WOOL_BRUSH) + T.WOOL_TRICKS_A_DAY - (c?.spun ?? 0); }
+  leftToday(s: Species): number { const l = this.today(s); return l.brush + l.trick; }
+  today(s: Species): { brush: number; trick: number } { const c = this.store.page().counts[s]; return { brush: c?.combed ? 0 : T.WOOL_BRUSH, trick: T.WOOL_TRICKS_A_DAY - (c?.spun ?? 0) }; }
   private add(s: Species, n: number): void { const w = (this.data.wool ??= {}); w[s] = (w[s] ?? 0) + n; this.store.save(); this.onWool(s, n); }
 
   /** Pays with the wool only now, so walking away half done costs nothing. Keeps the best stars; returns the patterns this has just opened, or null when it could not be made. */

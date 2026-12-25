@@ -13,6 +13,8 @@ export class Turntable {
   release(idle: number): void { if (!this.held) return; this.held = false; this.wait = T.SPIN_STAY; const top = T.SPIN_MAX; this.speed = idle > 0.08 ? 0 : Math.max(-top, Math.min(top, this.speed)); this.onTurn(); }
   /** Face the player now rather than later. */
   faceYou(): void { if (!this.held && this.angle && this.back < 0) this.wait = 0; }
+  /** Out of your hand and straight back to the front, for when the pet rolls over. */
+  settle(): void { this.held = false; this.speed = 0; this.faceYou(); }
   reset(): void { this.angle = this.speed = 0; this.held = false; this.back = -1; }
   /** `asleep` pets are left lying the way they are. */
   step(dt: number, asleep: boolean): void {

@@ -106,6 +106,7 @@ node scripts/check-craft.mjs http://localhost:5200/ felt
 ```bash
 node scripts/check-turn.mjs
 node scripts/check-name.mjs
+node scripts/check-love.mjs
 ```
 
 前三支用假的 AR 手機走完找桌面、放置、照顧、拍照和招牌互動（最後一個字換成 `dog`、`koala`、`capybara`、`guinea` 測其他四隻），不能代替真機測試。`check-sound.mjs` 不用開網站，它量每個音效在手機喇叭上的響度和延遲。

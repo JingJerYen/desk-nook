@@ -11,7 +11,7 @@ export class Input {
   enabled = true;
   private grip: Grip | null = null; private id = -1;
   private start = { x: 0, y: 0, t: 0 }; private last = { x: 0, y: 0, t: 0 }; private speed = { x: 0, y: 0 };
-  private ray = new THREE.Ray(); private at = new THREE.Vector3(); private lastAt = new THREE.Vector3(); private buzz = 0; private turning = false;
+  private ray = new THREE.Ray(); private at = new THREE.Vector3(); private lastAt = new THREE.Vector3(); private buzz = 0; private turning = false; private strayed = false;
 
   constructor(private layer: HTMLElement, private view: View, private stage: Stage, private hooks: Hooks) {
     layer.addEventListener('pointerdown', (e) => this.down(e)); layer.addEventListener('pointermove', (e) => this.move(e));
@@ -26,7 +26,7 @@ export class Input {
     if (this.grip === 'trick' && this.hooks.extraTouch(e.clientX, e.clientY)) return; // two thumbs stab faster than one
     if (!this.enabled || this.grip || this.hooks.tapWhilePlacing()) return;
     try { this.layer.setPointerCapture(e.pointerId); } catch { /* some AR overlays refuse capture; gestures still work */ }
-    this.id = e.pointerId; this.start = { x: e.clientX, y: e.clientY, t: e.timeStamp }; this.last = { ...this.start }; this.speed = { x: 0, y: 0 };
+    this.id = e.pointerId; this.start = { x: e.clientX, y: e.clientY, t: e.timeStamp }; this.last = { ...this.start }; this.speed = { x: 0, y: 0 }; this.strayed = false;
     if (this.hooks.trickDown(e.clientX, e.clientY)) { this.grip = 'trick'; return; }
     const pet = this.onPet(e.clientX, e.clientY); this.grip = this.stage.ball.state === 'hand' && (!pet || e.clientY > innerHeight * 0.62) ? 'ball' : pet ? 'pet' : 'desk'; this.lastAt.copy(this.at);
     if (this.brushing) this.hooks.brushAt(e.clientX, e.clientY, true);
@@ -34,7 +34,7 @@ export class Input {
   private move(e: PointerEvent): void {
     if (!this.grip || e.pointerId !== this.id) return;
     const dt = Math.max(1, e.timeStamp - this.last.t) / 1000, dx = e.clientX - this.last.x, dy = e.clientY - this.last.y; if (!dx && !dy) return;
-    this.speed.x += (dx / dt - this.speed.x) * 0.5; this.speed.y += (dy / dt - this.speed.y) * 0.5; this.last = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    this.speed.x += (dx / dt - this.speed.x) * 0.5; this.speed.y += (dy / dt - this.speed.y) * 0.5; this.last = { x: e.clientX, y: e.clientY, t: e.timeStamp }; if (Math.hypot(e.clientX - this.start.x, e.clientY - this.start.y) >= 12) this.strayed = true;
     if (this.brushing) this.hooks.brushAt(e.clientX, e.clientY, true);
     if (this.grip === 'trick') { this.hooks.trickMove(e.clientX, e.clientY); return; } if (this.grip === 'ball') return; if (this.stage.mode === 'nook' && this.spin(dx, dt)) return;
     if (this.onPet(e.clientX, e.clientY)) {
@@ -46,13 +46,13 @@ export class Input {
   }
   /** At home a sideways swipe turns the pet. On the pet it takes a longer one, and petting goes on meanwhile, so neither gesture ever swallows the other. True when that is all this swipe does. */
   private spin(dx: number, dt: number): boolean {
-    const across = this.last.x - this.start.x, table = this.stage.table;
+    if (this.grip === 'pet' && this.stage.pet?.brain.cozy) return false; const across = this.last.x - this.start.x, table = this.stage.table;
     if (!this.turning && Math.abs(across) > (this.grip === 'pet' ? T.SPIN_AFTER_PX : 8) && Math.abs(across) > 1.3 * Math.abs(this.last.y - this.start.y)) { this.turning = true; table.grab(); }
     if (this.turning) table.drag(dx, dt, Math.min(innerWidth, 560)); return this.grip === 'desk';
   }
   private letGo(idle: number): void { if (this.turning) this.stage.table.release(idle); this.turning = false; }
   private up(e: PointerEvent): void {
-    if (!this.grip || e.pointerId !== this.id) return; const g = this.grip, dx = e.clientX - this.start.x, dy = e.clientY - this.start.y, tap = Math.hypot(dx, dy) < 12 && !this.turning; this.grip = null; this.letGo((e.timeStamp - this.last.t) / 1000); this.hooks.brushAt(0, 0, false); this.hooks.purr(false); if (g === 'trick') { this.hooks.trickUp(e.clientX, e.clientY); return; }
+    if (!this.grip || e.pointerId !== this.id) return; const g = this.grip, dx = e.clientX - this.start.x, dy = e.clientY - this.start.y, tap = !this.strayed && !this.turning; this.grip = null; this.letGo((e.timeStamp - this.last.t) / 1000); this.hooks.brushAt(0, 0, false); this.hooks.purr(false); if (g === 'trick') { this.hooks.trickUp(e.clientX, e.clientY); return; }
     if (g === 'ball') { if (!tap && dy >= -24) return; const side = tap ? 0 : THREE.MathUtils.clamp(Math.atan2(dx, -dy), -0.9, 0.9), power = tap ? 1.4 : Math.max(-dy / innerHeight / Math.max(0.08, (e.timeStamp - this.start.t) / 1000), -this.speed.y / innerHeight); if (!this.hooks.toss(side, power, tap)) this.stage.throwBall(side, power); return; }
     if (!tap) return; if (g === 'pet') { this.stage.poke(); return; }
     const r = this.aim(e.clientX, e.clientY), k = -r.origin.y / r.direction.y; if (k > 0) this.stage.walkTo(r.origin.x + r.direction.x * k, r.origin.z + r.direction.z * k);

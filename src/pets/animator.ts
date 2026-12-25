@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import { T } from '../tuning';
 import type { Brain } from './brain';
 import type { Face } from './face';
-import { POSES, STAND, type Shape } from './poses';
+import { FLOP, POSES, STAND, TWIRLS, type Pose, type Shape } from './poses';
 import type { BoneRig } from './rig';
 
 const SPRING_STEP = 1 / 120; // a stiff spring blows up if it is stepped at a slow phone's frame rate
 const { sin, max, min, abs } = Math;
-const acting = (b: Brain) => b.mood === 'act';
+/** Which pose the mood calls for, and how long it has lasted. */
+const posing = (b: Brain): [Pose, number] => (b.mood === 'act' ? [b.cue.pose, b.cue.time] : [b.answering ? 'answer' : b.mood === 'cuddle' ? 'melt' : b.cozy ? 'snooze' : 'stand', b.moodTime]);
 const ease = (from: number, to: number, speed: number, dt: number) => from + (to - from) * (1 - Math.exp(-speed * dt));
 
 export class Animator {
@@ -23,14 +24,14 @@ export class Animator {
   roll = 0;
   private shape: Shape = { ...STAND };
   readonly sway = new THREE.Vector3();
-  private lastY = 0;
+  private lastY = 0; private flop = 0; private middle = new THREE.Vector3();
   constructor(private rig: BoneRig, private face: Face, private body: THREE.Object3D) {}
 
   land(): void { this.squashV -= T.LAND_SQUASH; }
   poke(): void { this.squashV -= T.LAND_SQUASH * 0.6; }
 
   private glide(b: Brain, dt: number): Shape {
-    const s = this.shape, to: Shape = { ...STAND, ...(acting(b) ? POSES[b.cue.pose](b.cue.time, b.species) : {}) }, k = 1 - Math.exp(-(b.cue.pose === 'swipe' ? 26 : 11) * dt);
+    const s = this.shape, [pose, time] = posing(b), to: Shape = { ...STAND, ...POSES[pose](time, b.species) }, k = 1 - Math.exp(-(pose === 'swipe' ? 26 : pose === 'melt' && time < 0.8 ? 6 : 11) * dt);
     for (const key of Object.keys(STAND) as (keyof Shape)[]) if (key !== 'eyes') s[key] += (to[key] - s[key]) * k; s.eyes = to.eyes; return s;
   }
 
@@ -42,7 +43,9 @@ export class Animator {
     for (let rest = dt; rest > 1e-5; rest -= SPRING_STEP) { const h = min(rest, SPRING_STEP); this.squashV += (-T.SPRING_STIFF * this.squash - T.SPRING_DAMP * this.squashV) * h; this.squash += this.squashV * h; }
     const air = b.hop ? sin(b.hop.t * Math.PI) * 0.09 : 0, breath = sin(t * T.BREATH_RATE * calm) * T.BREATH_SIZE * (asleep ? 2.4 : 1);
     const sy = 1 + this.squash + air + breath - (asleep ? 0.1 : 0) - s.squat; this.body.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy));
-    this.body.position.y = height; this.body.rotation.y = happy ? sin(min(1, b.moodTime / T.HAPPY_TIME) * Math.PI) * 0.5 : 0;
+    const f = FLOP[b.species], turned = min(1, b.moodTime / (T.GREET_TIME * 0.7)), over = (this.flop = ease(this.flop, b.cozy ? 1 : 0, f.speed, dt)), { body, middle } = this;
+    body.rotation.set(-f.tip * over, happy ? sin(min(1, b.moodTime / T.HAPPY_TIME) * Math.PI) * 0.5 : b.answering ? turned * turned * (3 - 2 * turned) * Math.PI * 2 * TWIRLS[b.species] : 0, f.roll * over);
+    middle.set(0, f.mid, 0).multiply(body.scale).applyEuler(body.rotation); body.position.set(-middle.x, height + (f.mid + (f.rest - f.mid) * over) * sy - middle.y, -middle.z); // tips over around its middle, so it lies where it stood
 
     let yaw = 0, pitch = 0;
     if (look && !asleep && !eating) { yaw = THREE.MathUtils.clamp(Math.atan2(look.x, look.z), -T.LOOK_YAW_MAX, T.LOOK_YAW_MAX); pitch = THREE.MathUtils.clamp(-Math.atan2(look.y, Math.hypot(look.x, look.z)), -T.LOOK_PITCH_MAX, T.LOOK_PITCH_MAX); }
@@ -54,8 +57,8 @@ export class Animator {
     const ear = sin(this.flick * 14) * this.flick * 0.22 + this.squash * 1.1 - air * 1.6 - s.ears; bone.earL.rotation.z = ear - (this.touched > 0 ? 0.12 : 0); bone.earR.rotation.z = -ear + (this.touched > 0 ? 0.12 : 0);
     const joy = happy || this.touched > 0 || b.mood === 'carry' || b.mood === 'greet', dogish = b.species === 'dog', speed = (joy ? (dogish ? 17 : 6) : dogish ? 5 : 1.7) * s.wagSpeed, amp = (joy ? 0.5 : 0.24) * calm * s.wag;
     this.wagAt += dt * speed; const w = this.wagAt; bone.tail1.rotation.y = sin(w) * amp; bone.tail2.rotation.set(0, sin(w - 0.8) * amp * 0.8, sin(w * 0.7) * amp * 0.4); // a running phase, so a change of pace never makes the tail jump
-    const paddle = b.hop ? sin(b.hop.t * Math.PI) * 0.5 : 0, wave = b.mood === 'greet' && !b.hop ? 1 : happy ? 0.8 : 0;
-    bone.armL.rotation.set(-paddle - wave * (0.9 + sin(t * 13) * 0.25) + s.armLx, s.armLy, 0); bone.armR.rotation.set(-paddle - (happy ? wave * 0.9 : 0) + s.armRx, s.armRy, 0); bone.armL.scale.setScalar(s.reach); bone.armR.scale.setScalar(s.reach); bone.legL.scale.setScalar(1 - s.tuck); bone.legR.scale.setScalar(1 - s.tuck); bone.legL.rotation.x = bone.legR.rotation.x = paddle * 0.6;
+    const paddle = b.hop ? sin(b.hop.t * Math.PI) * 0.5 : 0, wave = happy ? 0.8 : 0;
+    bone.armL.rotation.set(-paddle - wave * (0.9 + sin(t * 13) * 0.25) + s.armLx, s.armLy, 0); bone.armR.rotation.set(-paddle - (happy ? wave * 0.9 : 0) + s.armRx, s.armRy, 0); bone.armL.scale.setScalar(s.reach); bone.armR.scale.setScalar(s.reach); bone.legL.scale.setScalar(1 - s.tuck); bone.legR.scale.setScalar(1 - s.tuck); bone.legL.rotation.x = paddle * 0.6 + s.legLx; bone.legR.rotation.x = paddle * 0.6 + s.legRx;
 
     this.blinkIn -= dt; if (this.blinkIn < 0 && this.blink < 0) { this.blink = 0; this.blinkIn = T.BLINK_MIN + Math.random() * (T.BLINK_MAX - T.BLINK_MIN); }
     if (this.blink >= 0) { this.blink += dt / T.BLINK_TIME; if (this.blink > 1) this.blink = -1; }

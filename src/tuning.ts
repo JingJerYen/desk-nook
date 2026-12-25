@@ -41,9 +41,18 @@ export const T = {
   HAPPY_JUMP: 0.3,
   EAT_TIME: 2.8,
   LEFTOVERS: 1.2, // seconds the bones, rinds and twigs stay after a meal
-  GREET_TIME: 1.3,
+  GREET_TIME: 1.5, // how long it shows you it is glad to be called
+  CALL_SPEED: 1.5, // it hurries when you call
+  CALL_PATIENCE: 4, // seconds of running before it answers from wherever it is
   TOUCH_GLOW: 0.7, // how long the happy face stays after the last stroke
   SLEEP_AFTER: 75, // idle this long and the pet dozes off
+
+  // long petting or brushing
+  LOVE_PAUSE: 0.8, // lifting the finger this briefly still counts as going on
+  CUDDLE_AFTER: 4, // seconds of petting until it rolls over or melts
+  DOZE_AFTER: 12, // and until it falls asleep like that
+  CUDDLE_STAY: 4, // left alone this long, it gets up again
+  LOVE_HEART_EVERY: 1.3,
 
   // ball
   BALL_RADIUS: 0.13,

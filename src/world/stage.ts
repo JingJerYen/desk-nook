@@ -34,7 +34,7 @@ export class Stage {
   private back = 0; private zzz = 0; private brushed = 0;
   /** Something on the desk the pet should watch instead of you. */
   watch: THREE.Vector3 | null = null;
-  readonly eye = new THREE.Vector3(0, 1.5, 4); readonly hand = new THREE.Vector3(); private bite = 0; private snore = 0; private v = new THREE.Vector3();
+  readonly eye = new THREE.Vector3(0, 1.5, 4); readonly hand = new THREE.Vector3(); private bite = 0; private snore = 0; private heart = 0; private v = new THREE.Vector3();
   private loading = 0;
 
   constructor() { this.group.add(this.ballMesh, this.catcher, this.effects.group); this.ballMesh.visible = false; this.ball.onBounce = (v) => this.onSound('bounce', 0.06, 0.8 + Math.min(0.5, v * 0.08)); this.table.onReturn = () => { if (!this.pet?.brain.busy) this.pet?.brain.bounce(); }; }
@@ -69,7 +69,8 @@ export class Stage {
   }
   /** The pet lays the ball at its feet; a moment later it is back in your hand. */
   handBack(): void { const p = this.pet; if (!p) return; const { x, z, yaw } = p.brain; this.ball.rest(x + Math.sin(yaw) * 0.5, z + Math.cos(yaw) * 0.5); this.back = T.BALL_RETURN; }
-  call(): void { this.pet?.brain.call({ x: this.eye.x, z: this.eye.z }); }
+  /** It answers at once, then comes running. False when it is too busy to. */
+  call(): boolean { const p = this.pet; if (!p) return true; if (!p.brain.call({ x: this.eye.x, z: this.eye.z })) return false; p.anim.poke(); this.onSound('voice'); this.effects.burst('note', p.pose.x, p.height + 0.12, p.pose.z + 0.15, 2, 0.2); return true; }
   walkTo(x: number, z: number): void { if (Math.hypot(x, z) <= this.roam) this.pet?.brain.walkTo({ x, z }); }
   brush(at: THREE.Vector3, distance: number): void { this.brushed += distance; if (this.brushed > T.BRUSH_FLUFF_EVERY) { this.brushed = 0; this.onSound('brush'); this.effects.burst('fluff', at.x, at.y + 0.05, at.z, 2, 0.08); } }
   poke(): void { const p = this.pet; if (!p) return; this.table.faceYou(); p.brain.wake(); p.anim.poke(); this.onSound('pop'); this.onSound('voice'); p.anim.touched = T.TOUCH_GLOW; this.effects.burst('heart', p.pose.x, p.height + 0.1, p.pose.z + 0.2, 1, 0.12); }
@@ -80,6 +81,7 @@ export class Stage {
     if (e === 'dropped') this.handBack();
     if (e === 'ate' && this.dish) { this.dish.gone = 0.001; this.effects.burst('heart', x, h + 0.1, z + 0.2, 4); }
     if (e === 'fetched') this.effects.burst('star', x, h + 0.1, z + 0.2, 5, 0.35);
+    if (e === 'melted') { this.table.settle(); this.onSound('voice', 0, 0.92); this.effects.burst('heart', x, h, z + 0.3, 4, 0.35); }
     if (e === 'greeted') this.effects.burst('heart', x, h + 0.1, z + 0.2, 2);
     this.onEvent(e);
   }
@@ -100,6 +102,7 @@ export class Stage {
     p?.animate(dt, alpha, b.state === 'flying' || b.state === 'resting' ? m.position : this.watch ?? this.eye); this.trick?.animate?.(dt, alpha);
     if (p && b.state === 'mouth') { p.root.updateMatrixWorld(true); m.position.copy(this.group.worldToLocal(p.mouth.getWorldPosition(this.v))); }
     const d = this.dish; if (d && p) { const g = d.group, eating = p.brain.mood === 'eat' ? p.brain.moodTime / T.EAT_TIME : 0; g.scale.setScalar(d.gone ? Math.min(1, Math.max(0.01, 1 - (d.gone - T.LEFTOVERS) * 1.5)) : Math.min(1, g.scale.x + dt * 5)); nibble(d, d.gone ? 1 : eating); this.bite -= dt; if (eating && this.bite < 0) { this.bite = 0.26; this.onSound('munch'); this.effects.burst('crumb', d.x, 0.2, d.z, 2, 0.12, d.crumb); } }
+    if (p && p.brain.loved && !p.brain.busy) { this.heart -= dt; if (this.heart < 0) { this.heart = T.LOVE_HEART_EVERY; this.effects.burst('heart', p.pose.x, p.height * (p.brain.cozy ? 0.85 : 1.08), p.pose.z + 0.25, 1, 0.25); } } else this.heart = 0.5;
     if (p?.brain.mood === 'sleep') { this.snore -= dt; if (this.snore < 0) { this.snore = 4.2; this.onSound('snore'); } this.zzz -= dt; if (this.zzz < 0) { this.zzz = 1.5; this.effects.burst('zzz', p.pose.x + 0.3, p.height, p.pose.z + 0.1, 1, 0.04); } }
     this.effects.update(dt);
   }
