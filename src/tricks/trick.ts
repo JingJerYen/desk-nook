@@ -14,6 +14,8 @@ export interface Cast {
   toast(text: string): void;
   /** Stage-space point to screen pixels. */
   screen(p: THREE.Vector3): { x: number; y: number } | null;
+  /** The line of sight under a finger, in stage units. */
+  ray(x: number, y: number): THREE.Ray;
   /** Where a finger points on the desk top; null above the horizon. */
   desk(x: number, y: number): { x: number; z: number } | null;
   /** A ring that says "touch here"; null takes it away. */
@@ -25,6 +27,8 @@ export interface Cast {
   /** Fade out what would be in the way: only the helper panel, or the buttons too. */
   clear(what: 'panel' | 'all' | null): void;
   buzz(ms: number): void;
+  /** Warm light over everything, from a lamp on the desk; null puts it out. `k` runs from 0 to 1. */
+  glow(at: { x: number; z: number } | null, k: number): void;
 }
 export interface Trick {
   step(dt: number): void;

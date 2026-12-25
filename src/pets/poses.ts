@@ -1,12 +1,13 @@
 // Body language for the signature tricks: each pose says where the parts want to be, the animator glides there.
 import type { EyeMode } from './face';
+import { LOUNGING, type LoungePose } from './lounging';
 import type { Species } from './species';
-export type Pose = 'stand' | 'perch' | 'meddle' | 'stare' | 'swipe' | 'peer' | 'bow' | 'tilt' | 'leap' | 'carry' | 'crouch' | 'soak' | 'glance' | 'hug' | 'perk' | 'nibble' | 'answer' | 'melt' | 'snooze' | 'open' | 'embrace' | 'nestle' | 'glide' | 'aim';
-/** Radians, added on top of the everyday motion. `watch` is how much the head may follow what it looks at, `tuck` pulls the legs in. */
-export interface Shape { lean: number; nod: number; tilt: number; turn: number; armLx: number; armLy: number; armRx: number; armRy: number; reach: number; ears: number; wagSpeed: number; wag: number; squat: number; tuck: number; legLx: number; legRx: number; watch: number; mouth: number; eyes: EyeMode }
+export type Pose = 'stand' | 'perch' | 'meddle' | 'stare' | 'swipe' | 'peer' | 'bow' | 'tilt' | 'leap' | 'carry' | 'crouch' | 'soak' | 'glance' | 'hug' | 'perk' | 'nibble' | 'answer' | 'melt' | 'snooze' | 'open' | 'embrace' | 'nestle' | 'glide' | 'aim' | LoungePose;
+/** Radians, added on top of the everyday motion. `watch` is how much the head may follow what it looks at, `tuck` pulls the legs in, `flop` tips the whole pet over the way it lies when petted. */
+export interface Shape { lean: number; nod: number; tilt: number; turn: number; armLx: number; armLy: number; armRx: number; armRy: number; reach: number; ears: number; wagSpeed: number; wag: number; squat: number; tuck: number; legLx: number; legRx: number; flop: number; watch: number; mouth: number; eyes: EyeMode }
 /** Arms held out to the sides instead of hanging down: raising them turns the shoulder another way. */
 export const armsOut = (s: Species): boolean => s === 'bear' || s === 'duck';
-export const STAND: Shape = { lean: 0, nod: 0, tilt: 0, turn: 0, armLx: 0, armLy: 0, armRx: 0, armRy: 0, reach: 1, ears: 0, wagSpeed: 1, wag: 1, squat: 0, tuck: 0, legLx: 0, legRx: 0, watch: 1, mouth: 0, eyes: 'open' };
+export const STAND: Shape = { lean: 0, nod: 0, tilt: 0, turn: 0, armLx: 0, armLy: 0, armRx: 0, armRy: 0, reach: 1, ears: 0, wagSpeed: 1, wag: 1, squat: 0, tuck: 0, legLx: 0, legRx: 0, flop: 0, watch: 1, mouth: 0, eyes: 'open' };
 
 /** Giving in to a long cuddle. `roll` tips the whole pet over sideways and `tip` leans it back, in radians; `turn` swings it round afterwards so you see its side, `mid` is the height of its middle when upright and `rest` when lying down. */
 export const FLOP: Record<Species, { roll: number; tip: number; turn?: number; mid: number; rest: number; speed: number }> = {
@@ -53,5 +54,6 @@ export const POSES: Record<Pose, (t: number, s: Species) => Partial<Shape>> = {
     koala: { nod: 0.16, tilt: 0.2 + sin(t * 1.6) * 0.05, armLx: -0.42, armRx: -0.42, armLy: 0.36, armRy: -0.36, reach: 1.4 }, capybara: { tilt: -0.22, armLx: -0.4, armRx: -0.3, legLx: -0.3, ears: sin(t * 9) * 0.12, mouth: 0.1 }, guinea: { squat: 0.34, nod: 0.05, tuck: 0.5, ears: 0.3, mouth: 0.2 },
     bear: { nod: 0.42, tilt: sin(t * 2) * 0.08, armLx: -0.3 + sin(t * 3.2) * 0.22, armRx: -0.3 - sin(t * 3.2) * 0.22, legLx: sin(t * 4) * 0.14, legRx: -sin(t * 4) * 0.14 }, duck: { nod: -0.1, armLx: -0.3 + sin(t * 4) * 0.15, armRx: -0.3 + sin(t * 4) * 0.15, legLx: sin(t * 10) * 0.45, legRx: -sin(t * 10) * 0.45 } }[s] }),
   snooze: (t, s) => ({ watch: 0, ...{ cat: { tilt: -0.3, armLx: -0.8, armRx: -0.5, legLx: -0.2, wag: 0.4 }, dog: { tilt: -0.35, armLx: -0.9, armRx: -1.1, legLx: -0.4, legRx: -0.2, wag: 0.4 }, koala: { nod: 0.1, tilt: 0.24, armLx: -0.36, armRx: -0.36, armLy: 0.36, armRy: -0.36, reach: 1.4 }, capybara: { tilt: -0.22, armLx: -0.3, armRx: -0.3, legLx: -0.2 }, guinea: { squat: 0.34, tuck: 0.5, ears: 0.34 }, bear: { nod: 0.38, tilt: 0.16, armLx: -0.2, armRx: -0.2 }, duck: { armLx: -0.2, armRx: -0.2, legLx: Math.max(0, sin(t * 1.1) - 0.8) * 2 } }[s], mouth: Math.max(0, sin(t * 1.9)) * 0.12 }),
+  ...LOUNGING,
   nibble: (t) => ({ nod: 0.3 + sin(t * 13) * 0.08, watch: 0, mouth: Math.abs(sin(t * 13)), ears: sin(t * 13) * 0.06 }),
 };

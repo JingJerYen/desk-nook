@@ -15,6 +15,6 @@ const pats = () => game(() => window.nookDebug.store.page().counts.cat?.stroke ?
 await swipe([[120, 200], [215, 200]]); assert.ok((await angle()) > 0.7); ok('a long stroke across the pet turns it as well');
 await p.touchscreen.tap(165, 200); await p.waitForFunction(() => window.nookDebug.stage.table.angle === 0, null, { timeout: 4000 }); ok('a tap makes it face you at once');
 await swipe([[60, 330], [120, 330]], true); const flick = await angle(); await p.waitForTimeout(700); assert.ok((await angle()) > flick); ok('a flick keeps spinning for a moment');
-await p.locator('#tabs button', { hasText: '配件' }).click(); await game(() => window.nookDebug.stage.table.reset()); await swipe([[40, 200], [290, 200]]); assert.ok(Math.abs(await angle()) > 2); ok('it works while dressing up too');
+await p.locator('#tabs button', { hasText: '手作' }).click(); await game(() => window.nookDebug.stage.table.reset()); await swipe([[40, 200], [290, 200]]); assert.ok(Math.abs(await angle()) > 2); ok('it works while dressing up too');
 await p.locator('#tabs button', { hasText: '小窩' }).click(); await p.click('.quiet:visible'); await p.waitForTimeout(400); assert.equal(await game(() => window.nookDebug.stage.group.rotation.y), 0); await swipe([[40, 420], [290, 420]]); assert.equal(await angle(), 0); ok('the desk is left alone');
 assert.deepEqual(errors, []); ok('no page errors'); await b.close();

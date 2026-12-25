@@ -3,19 +3,20 @@ import { INFO, SPECIES, type Species } from '../pets/species';
 import { T } from '../tuning';
 import { Basket, type BasketSave } from './basket';
 import { nameFits, tidyName } from './names';
-import { PIECE, type PieceId } from './pieces';
+import { GOOD, USED, type FurnitureId, type GoodId } from './furniture';
+import { RoomPlan, type RoomSave } from './room';
 import { earned, type Feat, type StickerId } from './stickers';
 
 export type Need = 'full' | 'clean' | 'pep' | 'bond';
 export type Task = 'feed' | 'brush' | 'play';
 export const TASKS: Task[] = ['feed', 'brush', 'play'];
 export type PetState = Record<Need, number>;
-/** `tricks` and what follows came later, so pages saved before then lack them. `combed` and `spun` are the wool given that day, `did` holds moments worth a sticker. */
-export interface Count { feed: number; fetch: number; brush: number; stroke: number; tricks?: number; best?: number; melted?: boolean; combed?: boolean; spun?: number; did?: Feat[] }
+/** `tricks` and what follows came later, so pages saved before then lack them. `combed` and `spun` are the wool given that day, `did` holds moments worth a sticker, `used` the furniture it was on. */
+export interface Count { feed: number; fetch: number; brush: number; stroke: number; tricks?: number; best?: number; melted?: boolean; combed?: boolean; spun?: number; did?: Feat[]; used?: FurnitureId[] }
 /** Focus time runs on the clock, not on frames, so it survives a locked screen or a reload. */
 export interface Focus { start: number; end: number; peeks: number }
-export interface Page { done: Partial<Record<Task, Species>>; counts: Partial<Record<Species, Count>>; stars?: Species[]; made?: PieceId[] }
-export interface Save { v: 1; active: Species; met: string; at: number; pets: Record<Species, PetState>; pages: Record<string, Page>; sound?: boolean; music?: boolean; turned?: boolean; focus?: Focus | null; basket?: BasketSave; names?: Partial<Record<Species, string>>; /** Collected, with the day each was earned. Never taken back. */ stickers?: Partial<Record<StickerId, string>> }
+export interface Page { done: Partial<Record<Task, Species>>; counts: Partial<Record<Species, Count>>; stars?: Species[]; made?: GoodId[] }
+export interface Save { v: 1; active: Species; met: string; at: number; pets: Record<Species, PetState>; pages: Record<string, Page>; sound?: boolean; music?: boolean; turned?: boolean; focus?: Focus | null; basket?: BasketSave; room?: RoomSave; names?: Partial<Record<Species, string>>; /** Collected, with the day each was earned. Never taken back. */ stickers?: Partial<Record<StickerId, string>> }
 const KEY = 'desk-nook';
 const top = (v: number) => Math.min(100, Math.max(0, v));
 
@@ -33,7 +34,7 @@ export function drift(p: PetState, hours: number): PetState {
 
 export class Store {
   data: Save;
-  readonly basket = new Basket(this);
+  readonly basket = new Basket(this); readonly room = new RoomPlan(this);
   onChange: () => void = () => {};
   /** Fires once per task per day, the first time it is done. */
   onSticker: (t: Task) => void = () => {};
@@ -44,7 +45,7 @@ export class Store {
   constructor(private box: Pick<Storage, 'getItem' | 'setItem'> | null, private clock: () => Date = () => new Date()) {
     this.data = freshSave(clock());
     try { const raw = JSON.parse(box?.getItem(KEY) ?? 'null') as Save | null; if (raw?.v === 1 && SPECIES.includes(raw.active)) this.data = { ...this.data, ...raw, pets: { ...this.data.pets, ...raw.pets } }; } catch { /* unreadable save: start fresh rather than crash */ }
-    this.basket.tidy(); this.collect(true); this.tick();
+    this.basket.tidy(); this.room.tidy(); this.collect(true); this.tick();
   }
   get today(): string { return dayKey(this.clock()); }
   get active(): Species { return this.data.active; }
@@ -69,6 +70,8 @@ export class Store {
   melted(): void { this.count().melted = true; this.save(); }
   /** A moment that may be worth a sticker. Once a day is enough. */
   feat(f: Feat, who = this.active): void { const did = (this.count(who).did ??= []); if (did.includes(f)) return; did.push(f); this.save(); this.collect(); }
+  /** It has used a piece of furniture. The first time each day makes you a little closer. */
+  used(id: FurnitureId): void { const all = (this.count().used ??= []); if (all.includes(id)) return; all.push(id); this.gain({ bond: 2 }); }
   get stickers(): Partial<Record<StickerId, string>> { return (this.data.stickers ??= {}); }
   /** Looks for stickers that have just been earned. Quietly at the start, when it only catches up with older pages. */
   private collect(quiet = false): void { const have = this.stickers, fresh = [...earned(this.data.pages)].filter(([id]) => !have[id]); if (!fresh.length) return; for (const [id, day] of fresh) have[id] = day; this.save(); if (!quiet) for (const [id] of fresh) this.onPrize(id); }
@@ -118,10 +121,10 @@ const TRICK_LINE: Record<Species, (n: number) => string> = {
 export const MELT_LINE: Record<Species, string> = { cat: '被摸到翻肚子', dog: '被摸到翻肚子踢腿', koala: '抱著你的手指不放', capybara: '舒服到整隻倒下來', guinea: '被摸到融化成一灘', bear: '被摸到往後躺平', duck: '被摸到翻過來踢腳' };
 /** The diary sentence that writes itself from what happened that day. */
 export function diary(page: Page, nameOf: (s: Species) => string): string[] {
-  const made = page.made?.length ? [`戳好了${page.made.map((p) => PIECE[p].name).join('、')}。`] : [];
+  const made = page.made?.length ? [`戳好了${page.made.map((p) => GOOD[p].name).join('、')}。`] : [];
   return [...SPECIES.flatMap((s) => {
     const c = page.counts[s]; if (!c) return []; const { food } = INFO[s], name = nameOf(s), bits: string[] = [];
-    if (c.feed) bits.push(`吃了 ${c.feed} 份${food}`); if (c.fetch) bits.push(`追回 ${c.fetch} 次球`); if (c.brush >= T.BRUSH_FOR_STICKER) bits.push('梳得蓬蓬的'); if (c.melted) bits.push(MELT_LINE[s] + (c.did?.includes('dozed') ? '，就這樣睡著' : '')); else if (c.stroke > 8) bits.push('被摸到瞇起眼睛'); if (c.best) bits.push(TRICK_LINE[s](c.best));
+    if (c.feed) bits.push(`吃了 ${c.feed} 份${food}`); if (c.fetch) bits.push(`追回 ${c.fetch} 次球`); if (c.brush >= T.BRUSH_FOR_STICKER) bits.push('梳得蓬蓬的'); if (c.melted) bits.push(MELT_LINE[s] + (c.did?.includes('dozed') ? '，就這樣睡著' : '')); else if (c.stroke > 8) bits.push('被摸到瞇起眼睛'); if (c.best) bits.push(TRICK_LINE[s](c.best)); for (const id of c.used ?? []) bits.push(USED[id]);
     return bits.length ? [`${name}${bits.join('，')}。`] : [];
   }), ...made];
 }

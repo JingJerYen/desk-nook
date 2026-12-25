@@ -1,8 +1,12 @@
 // Small helper panels a trick may put above the buttons: choices, mug size sliders, the plastic bag.
+import { FURNISHING, type FurnitureId } from '../core/furniture';
 import type { Cup } from '../world/marker';
 import { T } from '../tuning';
 import { h, icon } from './dom';
+import { picture } from './goods';
 export const choices = (list: { text: string; on: () => void }[]): HTMLElement => h('div', { cls: 'chips' }, ...list.map((c) => h('button', { type: 'button', cls: 'chip', onclick: c.on }, c.text)));
+/** The furniture you have made, to bring one piece to the desk. */
+export const drawer = (list: FurnitureId[], on: (id: FurnitureId) => void): HTMLElement => h('div', { cls: 'pictures' }, ...list.map((id) => h('button', { type: 'button', 'data-good': id, onclick: () => on(id) }, picture(id, 60), FURNISHING[id].name)));
 /** `unit` is how many metres one stage unit is, so the limits stay real mug sizes. */
 export function cupPanel(c: Cup, unit: number, fit: (r: number, h: number) => void, quit: () => void, again: () => void, ok: () => void): HTMLElement {
   const bar = (label: string, min: number, max: number, value: number) => { const i = h('input', { type: 'range', min: Math.round(min * 1000), max: Math.round(max * 1000), value: Math.round(value * 1000), 'aria-label': label }); i.addEventListener('input', () => fit(+w.value / 1000 / 2 / unit, +t.value / 1000 / unit)); return i; };

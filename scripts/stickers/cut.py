@@ -1,8 +1,8 @@
 # Cuts the drawn sticker poses out with a smooth white edge, and makes a flat silhouette of each for "not earned yet".
-# Usage: python3 concept/nook/cut.py   (reads and writes concept/out/nook/, needs Pillow)
-import glob, os
+# Usage: python3 scripts/stickers/cut.py [from] [to]   (concept/out/stickers/ and public/stickers/ unless you name others; needs Pillow)
+import glob, os, sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
-OUT = 'concept/out/nook/'; SIZE, EDGE = 352, 340
+DRAWN, DONE = (sys.argv[1:] + ['concept/out/stickers', 'public/stickers'][len(sys.argv) - 1:])[:2]; SIZE, EDGE = 352, 340
 
 def grow(m, r):  # a round brush: blur, then threshold
     return m.filter(ImageFilter.GaussianBlur(r)).point(lambda v: 255 if v > 10 else 0)
@@ -23,6 +23,6 @@ def cut(path, flat):
     o = Image.new('RGBA', b.size, (255, 255, 255, 0)); o.putalpha(e); o.alpha_composite(b); o = o.crop(e.getbbox()); k = EDGE / max(o.size)
     o = o.resize((round(o.width * k), round(o.height * k)), Image.LANCZOS); q = Image.new('RGBA', (SIZE, SIZE), (255, 255, 255, 0)); q.paste(o, ((SIZE - o.width) // 2, (SIZE - o.height) // 2)); return q
 
-for path in sorted(glob.glob(OUT + '*-[1-4].png')):
+for path in sorted(glob.glob(DRAWN + '/*-[1-4].png')):
     name = os.path.basename(path)[:-4]
-    cut(path, False).save(OUT + name + '.webp', quality=88, method=5); cut(path, True).save(OUT + name + '-gone.webp', quality=88, method=5); print(name)
+    cut(path, False).save(f'{DONE}/{name}.webp', quality=88, method=5); cut(path, True).save(f'{DONE}/{name}-gone.webp', quality=88, method=5); print(name)

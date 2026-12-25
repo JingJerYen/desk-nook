@@ -30,6 +30,10 @@ export class Pet {
   readonly height: number;
   /** 1 is its normal size; the bath shrinks it to fit the mug. */
   size = 1;
+  /** Tips the whole pet forwards or back, as a swing does. */
+  tip = 0;
+  /** How high the ground is under it: the floor of the nook lies lower than the rug. */
+  floor = 0;
 
   private static files = new Map<Species, Promise<{ meta: PetMeta; bin: ArrayBuffer }>>();
   private static file(species: Species): Promise<{ meta: PetMeta; bin: ArrayBuffer }> {
@@ -67,9 +71,10 @@ export class Pet {
   animate(dt: number, alpha: number, watch: THREE.Vector3 | null): void {
     const b = this.brain, a = this.before, q = this.pose, turn = b.yaw - a.yaw;
     q.x = a.x + (b.x - a.x) * alpha; q.y = a.y + (b.y - a.y) * alpha; q.z = a.z + (b.z - a.z) * alpha; q.yaw = a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * alpha;
-    this.root.position.set(q.x, 0, q.z); this.root.rotation.y = q.yaw; this.root.scale.setScalar(this.size); this.root.updateMatrix();
+    const up = this.tip ? q.y : 0; this.root.position.set(q.x, this.floor + up, q.z); this.root.rotation.set(this.tip, q.yaw, 0, 'YXZ'); this.root.scale.setScalar(this.size); this.root.updateMatrix();
     const look = watch ? this.look.copy(watch).applyMatrix4(this.root.matrix.clone().invert()).sub(new THREE.Vector3(0, this.height * 0.65, 0)) : null;
-    this.anim.update(dt, b, q.y / this.size, look); this.uniforms.uSway.value.copy(this.anim.sway); this.clothes.animate(dt, b.hop || b.mood === 'happy' ? 1 : 0);
+    this.anim.update(dt, b, q.y / this.size, look); if (up) this.body.position.y -= up / this.size; // it turns around its own seat, not around the ground below
+    this.uniforms.uSway.value.copy(this.anim.sway); this.clothes.animate(dt, b.hop || b.mood === 'happy' ? 1 : 0);
   }
   /** Distance along a stage-space ray to the pet's body, or null when it misses. */
   hit(ray: THREE.Ray): number | null {

@@ -168,6 +168,15 @@ export const T = {
   NOOK_ABOVE_PX: 128, // room kept for the heading
   NOOK_BELOW_PX: 350, // and for the needs, button and tabs
   DRESS_ABOVE_PX: 106, // the dressing screen has a shorter heading, but hats need room
+  ROOM_WIDTH: 1.85, // with furniture around the rug the pet is drawn smaller
+  ROOM_BELOW_PX: 372,
+  ROOM_BELOW_PART: 0.455, // but never more than this part of a short screen
+  VISIT_WIDTH: 1.75, // while it uses a piece, the view moves over to it
+  VISIT_SIDE: 0.8, // this much of the way, so that the rug stays in sight
+  ARRANGE_WIDTH: 2.9, // arranging shows the whole floor
+  ARRANGE_ABOVE_PX: 60,
+  ARRANGE_FLOOR_PX: 90, // floor left free between the rug and the drawer
+  GLIDE: 5, // how quickly the view moves from one framing to the next
   MAT_WIDTH: 1.3, // the felting mat
   MAT_PITCH: 0.66, // radians looking down
   MAT_MIDDLE: 0.6, // height that sits in the middle of the screen; higher moves the mat down
@@ -179,6 +188,39 @@ export const T = {
   // sound
   VOLUME: 1, // each sound's own strength is set in sounds/mix.mjs
   VOICE_WANDER: 0.05, // how far pitch drifts from one time to the next; twice as far for sounds with a single take
+
+  // the nook
+  NIGHT_FROM: 18, // o'clock, on the phone's own clock
+  NIGHT_TO: 6,
+  DUSK_TIME: 1.5, // seconds the light takes to change
+  LAMP_TIME: 0.35,
+  DROP_FROM: 0.7, // a piece you put down falls this far
+  DROP_GRAVITY: 11,
+  DROP_BOUNCE: 0.28,
+  VISIT_AFTER_MIN: 24, // left alone this many seconds, the pet goes to a piece by itself
+  VISIT_AFTER_MAX: 50,
+  VISIT_STAY_OWN: 24, // and comes back after this long
+  VISIT_STAY: 45, // sent there by you and not touched again
+
+  // furniture
+  HOP_IN_TIME: 0.62,
+  PUDDING_STIFF: 210,
+  PUDDING_DAMP: 1.3, // low, so one poke wobbles for a long time
+  PUDDING_POKE: 2.6,
+  SWING_PULL: 10.5, // higher swings faster
+  SWING_DAMP: 0.16,
+  SWING_PUSH: 3.2, // for a finger that crosses the whole screen
+  SWING_TAP: 0.7,
+  SWING_MAX: 0.95, // radians
+  SWING_JOY: 0.5, // from here on it throws its arms up
+  TREE_SHAKES: 2, // taps, or as much shaking, until a fruit drops
+  FRUIT_GRAVITY: 7,
+  FRUIT_BACK: 4, // seconds until it has grown again
+  BOX_HIDE_MIN: 1.4,
+  BOX_HIDE_MAX: 3.2,
+  BOX_PEEK_MIN: 1.3,
+  BOX_PEEK_MAX: 2.6,
+  LAMP_DESK: 0.26, // how strongly the lamp's glow lies on the desk
 
   // turning the pet around at home
   SPIN_PER_WIDTH: 4.4, // radians for a swipe across the whole screen
@@ -219,6 +261,9 @@ export const T = {
   // felt pieces
   PIECE_FUR: 0.018,
   PIECE_LAYERS: 8,
+  HOME_FUR: 0.022, // furniture is large and seen from further away, so longer wool in fewer layers
+  HOME_LAYERS: 6,
+  ROOM_PET_LAYERS: 12, // at home among furniture the pet is drawn smaller, so it needs fewer layers of wool
   LOOSE_FUR: 0.11, // extra length before any felting
 
   // fur

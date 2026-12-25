@@ -1,11 +1,12 @@
-// The sewing basket: wool earned, pieces made, and who wears what. Lives inside the same save as everything else.
+// The sewing basket: wool earned, pieces and furniture made, and who wears what. Lives inside the same save as everything else.
 import { SPECIES, type Species } from '../pets/species';
 import { T } from '../tuning';
+import { GOOD, needsOf, type GoodId } from './furniture';
 import { PIECE, PIECES, WOOL_OF, type PieceId, type Slot, type Stars, type Wool } from './pieces';
 import type { Store } from './store';
 export type Outfit = Partial<Record<Slot, PieceId>>;
 /** Every part may be missing, because older saves have no basket. */
-export interface BasketSave { wool?: Partial<Record<Wool, number>>; made?: Partial<Record<PieceId, Stars>>; worn?: Partial<Record<Species, Outfit>> }
+export interface BasketSave { wool?: Partial<Record<Wool, number>>; made?: Partial<Record<GoodId, Stars>>; worn?: Partial<Record<Species, Outfit>> }
 
 export class Basket {
   /** Wool went into the basket. */
@@ -15,12 +16,13 @@ export class Basket {
   constructor(private store: Store) {}
   private get data(): BasketSave { return (this.store.data.basket ??= {}); }
   wool(w: Wool): number { return this.data.wool?.[w] ?? 0; }
-  stars(id: PieceId): Stars | 0 { return this.data.made?.[id] ?? 0; }
+  stars(id: GoodId): Stars | 0 { return this.data.made?.[id] ?? 0; }
+  /** Different wearable pieces made; furniture opens no patterns. */
   get madeCount(): number { return PIECES.filter((p) => this.stars(p)).length; }
-  isOpen(id: PieceId): boolean { return this.madeCount >= PIECE[id].after; }
+  isOpen(id: GoodId): boolean { return this.madeCount >= GOOD[id].after; }
   /** What it costs. Making a piece again, for more stars, only takes one ball of its main colour. */
-  cost(id: PieceId): [Wool, number][] { const all = Object.entries(PIECE[id].needs) as [Wool, number][]; return this.stars(id) ? [[all[0][0], 1]] : all; }
-  canMake(id: PieceId): boolean { return this.isOpen(id) && this.cost(id).every(([s, n]) => this.wool(s) >= n); }
+  cost(id: GoodId): [Wool, number][] { const all = needsOf(id); return this.stars(id) ? [[all[0][0], 1]] : all; }
+  canMake(id: GoodId): boolean { return this.isOpen(id) && this.cost(id).every(([s, n]) => this.wool(s) >= n); }
 
   /** Brushing gives one ball a day per pet; showing off its trick gives more, up to a limit. */
   brushed(s: Species): void { const c = this.store.countOf(s); if (c.combed) return; c.combed = true; this.add(s, T.WOOL_BRUSH); }
@@ -31,7 +33,7 @@ export class Basket {
   private add(s: Species, n: number): void { const w = (this.data.wool ??= {}), col = WOOL_OF[s]; w[col] = (w[col] ?? 0) + n; this.store.save(); this.onWool(col, n); }
 
   /** Pays with the wool only now, so walking away half done costs nothing. Keeps the best stars; returns the patterns this has just opened, or null when it could not be made. */
-  finish(id: PieceId, stars: Stars): PieceId[] | null {
+  finish(id: GoodId, stars: Stars): PieceId[] | null {
     if (!this.canMake(id)) return null; const w = this.data.wool!; for (const [s, n] of this.cost(id)) w[s]! -= n;
     const shut = PIECES.filter((p) => !this.isOpen(p)), m = (this.data.made ??= {}); m[id] = Math.max(m[id] ?? 0, stars) as Stars; const page = this.store.pageToday(); if (!(page.made ??= []).includes(id)) page.made.push(id); this.store.save(); return shut.filter((p) => this.isOpen(p));
   }

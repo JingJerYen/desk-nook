@@ -51,6 +51,8 @@ export async function listPhotos(day?: string): Promise<Shot[]> {
   return all;
 }
 export const wholePhoto = async (id: number): Promise<Blob | null> => (await run<Blob | undefined>('readonly', (s) => s.full.get(id))) ?? null;
+/** Only its card, with the little print. Null when it has been thrown away. */
+export const onePhoto = async (id: number): Promise<Shot | null> => (await run<Shot | undefined>('readonly', (s) => s.shots.get(id))) ?? null;
 export const dropPhoto = (id: number): Promise<unknown> => run('readwrite', (s) => { s.shots.delete(id); s.full.delete(id); });
 export const reword = async (shot: Shot, say: string): Promise<Shot> => { const next = { ...shot, say }; await run('readwrite', (s) => { s.shots.put(next); }); return next; };
 

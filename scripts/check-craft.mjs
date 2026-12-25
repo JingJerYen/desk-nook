@@ -10,10 +10,10 @@ await blind();
 if (part === 'felt') {
   await game(() => { const { store } = window.nookDebug; store.brush(1e3); store.brush(1e3); for (let i = 0; i < 5; i++) store.trick(1); }); assert.equal(await game(() => window.nookDebug.store.basket.wool('cat')), 4); ok('a day of brushing and tricks gives four balls, and no more');
   await p.waitForSelector('.slip.on'); assert.match(await p.innerText('.slip'), /蘋果紅毛球 \+1/); ok('a slip says what was earned');
-  await tab('配件'); await p.locator('.piece').nth(3).click(); assert.match(await p.innerText('.card'), /再做 2 件/); assert.equal(await wearing(), ''); ok('a closed pattern says what opens it');
+  await tab('手作'); await p.locator('.piece').nth(3).click(); assert.match(await p.innerText('.card'), /再做 2 件/); assert.equal(await wearing(), ''); ok('a closed pattern says what opens it');
   await p.locator('.piece').nth(1).click(); assert.match(await p.innerText('.card'), /還差 3 顆蜜桃粉.*花生/); assert.equal(await p.locator('.card .act').count(), 0); assert.equal(await wearing(), 'head'); ok('without wool you may try it on, and it says who has the wool');
   await p.locator('.piece').first().click(); assert.equal(await wearing(), 'neck'); await tab('小窩'); assert.equal(await wearing(), ''); ok('trying on ends when you leave');
-  await tab('配件'); await p.locator('.piece').first().click(); await p.click('.card .act'); await p.waitForSelector('.felting:visible'); await p.click('.felting .pill'); assert.equal(await game(() => window.nookDebug.store.basket.wool('cat')), 4); ok('giving up halfway costs no wool');
+  await tab('手作'); await p.locator('.piece').first().click(); await p.click('.card .act'); await p.waitForSelector('.felting:visible'); await p.click('.felting .pill'); assert.equal(await game(() => window.nookDebug.store.basket.wool('cat')), 4); ok('giving up halfway costs no wool');
   await p.click('.card .act'); await p.waitForSelector('.felting:visible');
   // the game is stepped by hand between touches, so the speed of this machine does not matter
   const look = (seconds) => game((n) => { const t = window.nookDebug.director.trick, k = t.bench; for (let i = 0; i < n * 60 && !k.ended; i++) t.step(1 / 60); return { ended: k.ended, neat: k.neat, hits: k.pawHits, coming: k.paw.state === 'reach', spots: k.tufts.map((f) => ({ ...t.c.screen(t.where(f, t.v)), paw: k.paw.state === 'rest' && k.paw.tuft === f })) }; }, seconds);
@@ -24,7 +24,7 @@ if (part === 'felt') {
 } else {
   const playing = (want) => p.waitForFunction((w) => !!window.nookDebug.music.now === w, want), loud = () => game(async () => { const { c, out } = window.nookDebug.sound.line, a = c.createAnalyser(); a.fftSize = 32768; out.connect(a); await new Promise((r) => setTimeout(r, 900)); const d = new Float32Array(a.fftSize); a.getFloatTimeDomainData(d); out.disconnect(a); return Math.sqrt(d.reduce((s, x) => s + x * x, 0) / d.length); });
   await p.mouse.click(30, 130); await playing(true); await p.waitForTimeout(1500); const on = await loud(); assert.ok(on > 0.004, `too quiet: ${on}`); ok(`the theme starts after the first touch (${(20 * Math.log10(on)).toFixed(0)} dB)`);
-  await tab('手帳'); await playing(true); await tab('配件'); await playing(true); await tab('小窩'); ok('it plays on through every home screen');
+  await tab('手帳'); await playing(true); await tab('手作'); await playing(true); await tab('小窩'); ok('it plays on through every home screen');
   const song = (id) => p.waitForFunction((w) => window.nookDebug.music.now === w, id), choose = async (name) => { await tab('夥伴'); await p.locator('section:visible button', { hasText: name }).first().click(); await ready(); }, since = () => game(() => window.nookDebug.music.playing.since);
   await song('stroll'); await choose('饅頭'); await song('tumble'); const at = await since(); await choose('花生'); await p.waitForTimeout(400); assert.equal(await since(), at); ok('the dog brings another song, and the guinea pig keeps it going without a break');
   await game(() => { const { music } = window.nookDebug; for (const s of ['cat', 'dog', 'koala', 'cat', 'koala']) music.scene(s); }); await song('cozy'); await choose('尤加'); await song('cozy'); ok('flicking through the pets ends on the right song'); await choose('橘子'); await song('stroll');

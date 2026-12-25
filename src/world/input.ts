@@ -4,7 +4,7 @@ import { T } from '../tuning';
 import type { Stage } from './stage';
 import type { View } from './view';
 
-export interface Hooks { stroke(seconds: number): void; brush(distance: number): void; tapWhilePlacing(): boolean; brushAt(x: number, y: number, down: boolean): void; trickDown(x: number, y: number): boolean; trickMove(x: number, y: number): void; trickUp(x: number, y: number): void; toss(side: number, power: number, tap: boolean): boolean; purr(on: boolean): void; extraTouch(x: number, y: number): boolean }
+export interface Hooks { /** A tap, and how far away the pet is when it is under the finger. True when it meant something else than the pet. */ tap(x: number, y: number, pet: number | null): boolean; stroke(seconds: number): void; brush(distance: number): void; tapWhilePlacing(): boolean; brushAt(x: number, y: number, down: boolean): void; trickDown(x: number, y: number): boolean; trickMove(x: number, y: number): void; trickUp(x: number, y: number): void; toss(side: number, power: number, tap: boolean): boolean; purr(on: boolean): void; extraTouch(x: number, y: number): boolean }
 type Grip = 'pet' | 'ball' | 'desk' | 'trick';
 export class Input {
   brushing = false;
@@ -46,7 +46,7 @@ export class Input {
   }
   /** At home a sideways swipe turns the pet. On the pet it takes a longer one, and petting goes on meanwhile, so neither gesture ever swallows the other. True when that is all this swipe does. */
   private spin(dx: number, dt: number): boolean {
-    if (this.grip === 'pet' && this.stage.pet?.brain.cozy) return false; const across = this.last.x - this.start.x, table = this.stage.table;
+    if (this.stage.table.locked || (this.grip === 'pet' && this.stage.pet?.brain.cozy)) return false; const across = this.last.x - this.start.x, table = this.stage.table;
     if (!this.turning && Math.abs(across) > (this.grip === 'pet' ? T.SPIN_AFTER_PX : 8) && Math.abs(across) > 1.3 * Math.abs(this.last.y - this.start.y)) { this.turning = true; table.grab(); }
     if (this.turning) table.drag(dx, dt, Math.min(innerWidth, 560)); return this.grip === 'desk';
   }
@@ -54,7 +54,7 @@ export class Input {
   private up(e: PointerEvent): void {
     if (!this.grip || e.pointerId !== this.id) return; const g = this.grip, dx = e.clientX - this.start.x, dy = e.clientY - this.start.y, tap = !this.strayed && !this.turning; this.grip = null; this.letGo((e.timeStamp - this.last.t) / 1000); this.hooks.brushAt(0, 0, false); this.hooks.purr(false); if (g === 'trick') { this.hooks.trickUp(e.clientX, e.clientY); return; }
     if (g === 'ball') { if (!tap && dy >= -24) return; const side = tap ? 0 : THREE.MathUtils.clamp(Math.atan2(dx, -dy), -0.9, 0.9), power = tap ? 1.4 : Math.max(-dy / innerHeight / Math.max(0.08, (e.timeStamp - this.start.t) / 1000), -this.speed.y / innerHeight); if (!this.hooks.toss(side, power, tap)) this.stage.throwBall(side, power); return; }
-    if (!tap) return; if (g === 'pet') { this.stage.poke(); return; }
-    const r = this.aim(e.clientX, e.clientY), k = -r.origin.y / r.direction.y; if (k > 0) this.stage.walkTo(r.origin.x + r.direction.x * k, r.origin.z + r.direction.z * k);
+    if (!tap) return; const r = this.aim(e.clientX, e.clientY); if (this.hooks.tap(e.clientX, e.clientY, g === 'pet' ? (this.stage.pet?.hit(r) ?? null) : null)) return; if (g === 'pet') { this.stage.poke(); return; }
+    const k = -r.origin.y / r.direction.y; if (k > 0) this.stage.walkTo(r.origin.x + r.direction.x * k, r.origin.z + r.direction.z * k);
   }
 }

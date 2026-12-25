@@ -3,11 +3,13 @@ import { T } from '../tuning';
 export class Turntable {
   /** Radians; 0 faces the player, half a turn shows its back. */
   angle = 0; private speed = 0; private held = false; private wait = 0; private from = 0; private back = -1;
+  /** Nobody may spin it while the pet is away from its rug. */
+  locked = false;
   /** It is about to turn back. */
   onReturn: () => void = () => {};
   /** The player has just spun it. */
   onTurn: () => void = () => {};
-  grab(): void { this.held = true; this.speed = 0; this.back = -1; }
+  grab(): void { if (this.locked) return; this.held = true; this.speed = 0; this.back = -1; }
   drag(px: number, dt: number, width: number): void { const a = (px / width) * T.SPIN_PER_WIDTH; this.angle = wrap(this.angle + a); this.speed += (a / Math.max(dt, 0.004) - this.speed) * 0.5; }
   /** `idle` is how long the finger had been still: a turn that was stopped by hand stays where it was put. */
   release(idle: number): void { if (!this.held) return; this.held = false; this.wait = T.SPIN_STAY; const top = T.SPIN_MAX; this.speed = idle > 0.08 ? 0 : Math.max(-top, Math.min(top, this.speed)); this.onTurn(); }

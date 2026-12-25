@@ -46,7 +46,7 @@ export class Animator {
     const slide = slides(b.species), push = b.hop && !b.hop.lift ? sin(b.hop.t * Math.PI) : 0, air = b.hop ? sin(b.hop.t * Math.PI) * (slide ? -0.05 : 0.09) : 0, breath = sin(t * T.BREATH_RATE * calm) * T.BREATH_SIZE * (asleep ? 2.4 : 1);
     const sy = 1 + this.squash + air + breath - (asleep ? 0.1 : 0) - s.squat; this.body.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy));
     if (b.hop !== this.lastHop) { this.lastHop = b.hop; if (b.hop) this.side = -this.side; } const waddle = b.species === 'bear' && b.hop ? this.side * sin(b.hop.t * Math.PI) * T.WADDLE : 0; // it rocks from foot to foot
-    const f = FLOP[b.species], turned = min(1, b.moodTime / (T.GREET_TIME * 0.7)), over = (this.flop = ease(this.flop, b.cozy ? 1 : 0, f.speed, dt)), { body, middle } = this;
+    const f = FLOP[b.species], turned = min(1, b.moodTime / (T.GREET_TIME * 0.7)), over = (this.flop = ease(this.flop, b.cozy ? 1 : s.flop, f.speed, dt)), { body, middle } = this;
     body.rotation.set(-f.tip * over, happy ? sin(min(1, b.moodTime / T.HAPPY_TIME) * Math.PI) * 0.5 : b.answering ? turned * turned * (3 - 2 * turned) * Math.PI * 2 * TWIRLS[b.species] : (f.turn ?? 0) * over, f.roll * over + waddle);
     middle.set(0, f.mid, 0).multiply(body.scale).applyEuler(body.rotation); body.position.set(-middle.x, height + (f.mid + (f.rest - f.mid) * over) * sy - middle.y, -middle.z); // tips over around its middle, so it lies where it stood
 

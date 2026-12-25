@@ -1,7 +1,8 @@
 // Felting on the mat: draws what the bench decides. A cloud of wool, the needle under your finger, and a nosy paw.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { PIECE, type PieceId, type Stars } from '../core/pieces';
+import { GOOD, isFurniture, type GoodId } from '../core/furniture';
+import { PIECE, type Stars } from '../core/pieces';
 import { Bench, type Tuft } from '../craft/bench';
 import { findSpots, type SpotOn } from '../craft/spots';
 import { ball, felt, glossy, paint, put, solid, type Felt } from '../pets/felt';
@@ -10,7 +11,8 @@ import { FLAT } from '../pets/fit';
 import type { Pose } from '../pets/poses';
 import { isLow, type Species } from '../pets/species';
 import { strip } from '../pets/wardrobe';
-import { makePiece, type Wearable } from '../pets/wearables';
+import { makePiece } from '../pets/wearables';
+import { furniture } from '../world/furniture';
 import { T } from '../tuning';
 import type { Cast, Trick } from './trick';
 const ARM: Record<Species, [string, string]> = { cat: ['#f0a04b', '#fff6e8'], dog: ['#fff4e4', '#fff4e4'], koala: ['#a3aec4', '#a3aec4'], capybara: ['#b98556', '#6d4630'], guinea: ['#fff7ea', '#eeb0a4'], bear: ['#8f9f58', '#b8946a'], duck: ['#ffdf86', '#b88d59'] };
@@ -19,16 +21,16 @@ const TOP = 0.17, PET_Z = -0.78; // mat height, where the pet sits
 /** Where the reaching arm begins, from the seat. The bear and the duck hold theirs out to the side, so it takes that arm's place. */
 const SHOULDER = [-0.12, 0.34, 0.16], ASIDE: Partial<Record<Species, number[]>> = { bear: [-0.17, 0.41, 0.02], duck: [-0.3, 0.42, -0.02] };
 /** How each kind of piece lies on the mat: height above it and lean towards the player. */
-const LIE = { head: [0.07, 0.42], face: [0.12, -0.75], neck: [0.12, 0.28], back: [0.16, -0.62] } as const;
+const LIE = { head: [0.07, 0.42], face: [0.12, -0.75], neck: [0.12, 0.28], back: [0.16, -0.62], bow: [0.14, -0.7], floor: [0.02, 0.12] } as const;
 export class Felting implements Trick {
-  readonly bench: Bench; phase: 'work' | 'done' = 'work'; private set = new THREE.Group(); private holder = new THREE.Group(); private piece: Wearable; private spots: SpotOn[];
+  readonly bench: Bench; phase: 'work' | 'done' = 'work'; private set = new THREE.Group(); private holder = new THREE.Group(); private piece: Felt & { move?(t: number, joy: number): void }; private spots: SpotOn[];
   private lumps: { f: Felt; tuft: Tuft | null; wob: number }[] = []; private needle = new THREE.Group(); private arm = new THREE.Group(); private forearm: THREE.Group; private armOut = 0; private stabT = 1; private bump = 0; private seat: { x: number; y: number; z: number }; private shoulder = new THREE.Vector3(); private firm = 0; private t = 0; private sulk = 0; private told = 0; private v = new THREE.Vector3(); private to = new THREE.Vector3();
-  constructor(private c: Cast, readonly id: PieceId, private onTick: (firm: number, neat: number) => void, private onDone: (stars: Stars) => void) {
+  constructor(private c: Cast, readonly id: GoodId, private onTick: (firm: number, neat: number) => void, private onDone: (stars: Stars) => void) {
     const { species, brain } = c.pet, [sx, sy, sz] = ASIDE[species] ?? SHOULDER; this.seat = { x: 0, y: isLow(species) ? 0.25 : 0, z: PET_Z - brain.nose }; this.shoulder.set(sx, sy, this.seat.z + sz); // the low ones need a cushion to see over the mat
     const st = c.stage, pad = solid(new RoundedBoxGeometry(1.16, TOP, 0.92, 4, 0.05), new THREE.MeshStandardMaterial({ color: '#C99F72', roughness: 0.95 })); pad.receiveShadow = true; pad.position.set(0, TOP / 2, 0.06); this.set.add(pad, this.holder); st.group.add(this.set);
-    this.piece = makePiece(id, FLAT); const slot = PIECE[id].slot, [up, lean] = id === 'bow' ? [0.14, -0.7] : LIE[slot], box = new THREE.Box3().setFromObject(this.piece.group), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), big = Math.min(T.CRAFT_SIZE, 0.92 / size.x, 0.8 / Math.max(size.y, size.z)); // fit the mat whatever the shape
-    this.piece.group.position.sub(new THREE.Vector3(mid.x, slot === 'head' && id !== 'bow' ? 0 : mid.y, mid.z)); const tilt = new THREE.Group(); tilt.rotation.x = lean; tilt.scale.setScalar(big); tilt.add(this.piece.group); this.holder.add(tilt); this.holder.position.set(0, TOP + up, 0.08);
-    this.spots = findSpots(tilt, this.v.set(0, 0.62, 0.78), 10, st.group); this.bench = new Bench(this.spots.length, PIECE[id].hard, (e, t) => this.hear(e, t));
+    this.piece = isFurniture(id) ? furniture(id) : makePiece(id, FLAT); const lies = isFurniture(id) ? 'floor' : id === 'bow' ? 'bow' : PIECE[id].slot, [up, lean] = LIE[lies], box = new THREE.Box3().setFromObject(this.piece.group), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), big = Math.min(T.CRAFT_SIZE, 0.92 / size.x, 0.8 / Math.max(size.y, size.z)); // fit the mat whatever the shape
+    this.piece.group.position.sub(new THREE.Vector3(mid.x, lies === 'head' || lies === 'floor' ? 0 : mid.y, mid.z)); const tilt = new THREE.Group(); tilt.rotation.x = lean; tilt.scale.setScalar(big); tilt.add(this.piece.group); this.holder.add(tilt); this.holder.position.set(0, TOP + up, 0.08);
+    this.spots = findSpots(tilt, this.v.set(0, 0.62, 0.78), 10, st.group); this.bench = new Bench(this.spots.length, GOOD[id].hard, (e, t) => this.hear(e, t));
     for (let i = 0; i < 3; i++) { const f = felt([paint(ball(0.062, 0.055, 0.062, 14), '#ffffff')], 0.046, 9); f.group.visible = false; this.set.add(f.group); this.lumps.push({ f, tuft: null, wob: i }); }
     const steel = glossy('#C9D2D6', 0.25), wood = glossy('#F2B632', 0.5), pin = solid(new THREE.CylinderGeometry(0.0075, 0.002, 0.26, 8).translate(0, 0.13, 0), steel), grip = solid(new THREE.CapsuleGeometry(0.03, 0.17, 6, 14).translate(0, 0.35, 0), wood), cap = solid(ball(0.034).translate(0, 0.46, 0), glossy('#E2594E', 0.5)); this.needle.add(pin, grip, cap); this.needle.rotation.set(0.32, 0, -0.62); this.needle.position.set(0.52, TOP + 0.1, 0.42); this.set.add(this.needle);
     const [fur, tip] = ARM[c.pet.species], hand = felt([paint(ball(0.1, 0.066, 0.112), tip), ...[-1, 0, 1].map((k) => put(paint(ball(0.036, 0.034, 0.034, 10), tip), [k * 0.056, 0, 0.088])), ...[-1, 0, 1].map((k) => put(paint(ball(0.013, 0.006, 0.013, 8), '#f4a6a0', 0.1), [k * 0.056, 0.036, 0.1]))], 0.02); this.forearm = felt([paint(ball(0.068, 0.06, 0.5).translate(0, 0, -0.5), fur)], 0.02).group; this.arm.add(hand.group, this.forearm); this.arm.visible = false; this.set.add(this.arm);

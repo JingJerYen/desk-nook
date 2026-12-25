@@ -60,7 +60,7 @@ const MAKE: Record<PieceId, (f: Fit) => Made> = {
   },
   wings() {
     const side = (s: number) => { const w = felt([put(paint(ball(0.115, 0.05, 0.022), B), [0.1, 0.055, 0], [0, 0, 0.6]), put(paint(ball(0.105, 0.043, 0.02), (x) => (x > 0.04 ? P : B)), [0.115, 0.005, 0.006], [0, 0, 0.15]), put(paint(ball(0.08, 0.036, 0.018), (x) => (x > 0.02 ? Y : P)), [0.095, -0.042, 0.012], [0, 0, -0.3]), paint(ball(0.04, 0.05, 0.026), B)]), hinge = new THREE.Group(); hinge.scale.x = s; w.group.scale.setScalar(1.95); w.group.rotation.z = 0.12; hinge.position.x = s * 0.1; hinge.add(w.group); return { ...w, hinge }; }, r = side(1), l = side(-1);
-    return { felt: { group: new THREE.Group(), loosen: (k) => { r.loosen(k); l.loosen(k); } }, extra: [r.hinge, l.hinge], move: (t, e) => { const a = 0.12 + sin(t * (3 + e * 18)) * (0.1 + e * 0.3); r.group.rotation.y = a; l.group.rotation.y = a; } };
+    return { felt: { group: new THREE.Group(), loosen: (k) => { r.loosen(k); l.loosen(k); }, layers: (n) => { r.layers(n); l.layers(n); } }, extra: [r.hinge, l.hinge], move: (t, e) => { const a = 0.12 + sin(t * (3 + e * 18)) * (0.1 + e * 0.3); r.group.rotation.y = a; l.group.rotation.y = a; } };
   },
   strawberry() {
     const prof: [number, number][] = [[0.212, -0.04], [0.226, 0.03], [0.205, 0.12], [0.135, 0.2], [0.05, 0.236], [0, 0.24]], seeds = [[0.028, 0.228, 9], [0.105, 0.212, 8], [0.17, 0.165, 6]].flatMap(([y, r, n], k) => round(n, (a) => { const q = a + k * 0.35; return [put(paint(ball(0.0095, 0.016, 0.007, 8), Y, 0.3), [sin(q) * (r + 0.012), y, cos(q) * (r + 0.012)], [-0.25 - k * 0.3, q, 0])]; }));

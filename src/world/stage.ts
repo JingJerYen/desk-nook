@@ -11,6 +11,7 @@ import { Ball } from './ball';
 import { Effects } from './effects';
 import { meal, nibble, type Meal } from './meals';
 import { shadowCatcher, yarnBall } from './props';
+import { FLOOR } from './room';
 import { Turntable } from './turntable';
 
 export type StageMode = 'nook' | 'desk' | 'ar';
@@ -45,7 +46,10 @@ export class Stage {
     if (this.pet) { this.group.remove(this.pet.root); this.pet.dispose(); }
     this.pet = p; this.group.add(p.root); this.reset(); p.anim.land(); this.effects.burst('fluff', 0, p.height + 0.05, 0, 4, 0.35);
   }
-  setMode(m: StageMode): void { this.mode = m; this.catcher.visible = m !== 'desk'; this.group.visible = m !== 'ar'; this.group.position.set(0, 0, 0); this.group.rotation.set(0, 0, 0); this.group.scale.setScalar(1); this.reset(); }
+  /** With the room around the rug, the floor lies lower than the rug and takes the shadows itself. */
+  private roomy = false;
+  set room(on: boolean) { this.roomy = on; this.catcher.visible = !on && this.mode !== 'desk'; }
+  setMode(m: StageMode): void { this.mode = m; this.room = m === 'nook'; this.group.visible = m !== 'ar'; this.group.position.set(0, 0, 0); this.group.rotation.set(0, 0, 0); this.group.scale.setScalar(1); this.reset(); }
   reset(): void { this.table.reset(); this.playing = false; this.ball.state = 'away'; this.clearDish(); this.pet?.place(0, 0, 0); }
 
   get roam(): number { return this.mode === 'nook' ? 0 : this.mode === 'desk' ? T.ROAM_VIRTUAL : Math.min(T.ROAM_RADIUS, T.ROAM_MAX_M / this.group.scale.x); }
@@ -99,6 +103,7 @@ export class Stage {
     const p = this.pet, b = this.ball, m = this.ballMesh; m.visible = b.state !== 'away';
     if (b.state === 'flying' || b.state === 'resting') m.position.set(b.prev.x + (b.x - b.prev.x) * alpha, b.prev.y + (b.y - b.prev.y) * alpha, b.prev.z + (b.z - b.prev.z) * alpha);
     if (b.state === 'hand') m.position.lerp(this.hand, 1 - Math.exp(-16 * dt)); m.rotation.set(b.roll, 0, b.roll * 0.3);
+    if (p) p.floor = this.roomy ? FLOOR * THREE.MathUtils.smoothstep(Math.hypot(p.pose.x, p.pose.z), 0.5, 0.72) : 0;
     p?.animate(dt, alpha, b.state === 'flying' || b.state === 'resting' ? m.position : this.watch ?? this.eye); this.trick?.animate?.(dt, alpha);
     if (p && b.state === 'mouth') { p.root.updateMatrixWorld(true); m.position.copy(this.group.worldToLocal(p.mouth.getWorldPosition(this.v))); }
     const d = this.dish; if (d && p) { const g = d.group, eating = p.brain.mood === 'eat' ? p.brain.moodTime / T.EAT_TIME : 0; g.scale.setScalar(d.gone ? Math.min(1, Math.max(0.01, 1 - (d.gone - T.LEFTOVERS) * 1.5)) : Math.min(1, g.scale.x + dt * 5)); nibble(d, d.gone ? 1 : eating); this.bite -= dt; if (eating && this.bite < 0) { this.bite = 0.26; this.onSound('munch'); this.effects.burst('crumb', d.x, 0.2, d.z, 2, 0.12, d.crumb); } }

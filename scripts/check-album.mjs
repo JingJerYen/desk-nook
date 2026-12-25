@@ -1,5 +1,5 @@
-// Checks the album: photos move over from the old diary, new ones are kept small, and each can be read, reworded, shared, saved and thrown away.
-// Usage: node scripts/check-album.mjs http://localhost:5200/ keep|one [screenshot folder]
+// Checks the album: photos move over from the old diary, new ones are kept small, and each can be read, reworded, shared, saved, hung on the wall and thrown away.
+// Usage: node scripts/check-album.mjs http://localhost:5200/ keep|one|wall [screenshot folder]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { openPhone } from './check-lib.mjs';
@@ -22,6 +22,12 @@ if (part === 'keep') {
   assert.deepEqual(kept.old, ['full', 'shots']); for (const c of kept.cards) { assert.ok(Math.max(c.w, c.h) <= 1600); assert.ok(c.small < 45_000 && c.bytes < 400_000, JSON.stringify(c)); } assert.ok(kept.types.every((t) => t === 'image/webp')); ok(`each is kept small: ${kept.cards.map((c) => `${Math.round(c.bytes / 1000)} KB`).join(', ')}`);
   await p.click('[aria-label=只看橘子]'); await p.waitForFunction(() => /橘子的 2 張/.test(document.querySelector('.album h1').textContent)); await p.click('[aria-label=只看小肥]'); assert.match(await text('.nothing'), /還沒有小肥的照片/); await p.click('.faces .all'); ok('the faces show one pet at a time');
   await tab('小窩'); await p.click('.quiet:visible'); await p.evaluate(() => { IDBObjectStore.prototype.add = () => { throw new DOMException('full', 'QuotaExceededError'); }; }); await shoot(/沒貼進手帳/); ok('when the phone is full it says so instead of losing the photo quietly');
+} else if (part === 'wall') {
+  const hung = () => p.evaluate(() => window.nookDebug.store.room.hung), onWall = (want) => p.waitForFunction((w) => window.nookDebug.home.room.photo.visible === w, want), open = async () => { await tab('手帳'); await leaf('相簿'); await p.locator('.print').first().click(); };
+  await p.click('.quiet:visible'); for (let i = 0; i < 2; i++) { await shoot(); await p.click('#snap .choices button'); } await p.click('.hud .pill'); await open(); await p.click('.deed:has-text("掛在牆上")'); const id = await hung(); assert.ok(id); assert.match(await text('.deed.on'), /拿下來/); await snap('album-4-hung'); await tab('小窩'); await onWall(true); await p.waitForTimeout(900); await snap('album-5-wall'); ok('a photo from the album hangs on the wall');
+  const spot = () => p.evaluate(() => { const { home, view } = window.nookDebug, m = home.room.photo; return view.toScreen(m.getWorldPosition(m.position.clone())); }); let at = await spot(); assert.ok(at.y > 100, `behind the name: ${at.y}`); await p.mouse.click(at.x, at.y); await p.waitForSelector('.sheet'); assert.match(await text('.photo header'), /第 1 張，共 2 張/); ok('a tap on the wall opens it in the album');
+  await p.click('.deed.red'); assert.match(await text('.ask'), /牆上那張也會一起拿下來/); await p.click('.ask [type=submit]'); await p.waitForFunction(() => /共 1 張/.test(document.querySelector('.photo header').textContent)); assert.equal(await hung(), null); await tab('小窩'); await onWall(false); ok('throwing it away says so first, and takes it off the wall');
+  await open(); await p.click('.deed:has-text("掛在牆上")'); await reload(); await onWall(true); await open(); await p.click('.deed:has-text("拿下來")'); assert.equal(await hung(), null); await tab('小窩'); await onWall(false); ok('it is still there the next day, until you take it down');
 } else {
   await p.click('.quiet:visible'); for (let i = 0; i < 3; i++) { await shoot(); await p.click('#snap .choices button'); } await p.click('.hud .pill'); await tab('手帳'); await leaf('相簿'); await p.waitForFunction(() => document.querySelectorAll('.print').length === 3);
   await p.locator('.print').first().click(); await p.waitForFunction(() => !document.querySelector('.view').disabled); assert.match(await text('.photo header'), /第 1 張，共 3 張/); assert.match(await text('.when'), /\d+ 月 \d+ 日，(半夜|早上|中午|下午|晚上) \d+ 點/); await snap('album-3-photo');
