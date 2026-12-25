@@ -35,7 +35,7 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `src/debug.ts` | 角落的除錯資訊 | 回報問題時講得出數字 |
 | `src/main.ts` | 接起畫面、按鈕和主迴圈 | 只接線，不放玩法 |
 | `src/pets/sdf.ts`、`shapes.ts` | 用數學形狀捏出五隻寵物 | 只在烘焙時執行，手機不用算 |
-| `src/pets/newcomers.ts` | 還沒進遊戲的新寵物造型：小黑熊、小鴨子 | 草稿分開放，不影響現有五隻 |
+| `src/pets/newcomers.ts` | 還沒進遊戲的新寵物造型：泰迪熊、小鴨子 | 草稿分開放，不影響現有五隻 |
 | `src/pets/format.ts` | 烘焙檔的寫入和讀取 | 寫和讀放一起才不會對不上 |
 | `src/pets/brain.ts` | 寵物決定做什麼 | 沒有畫面，可以單獨測試 |
 | `src/pets/animator.ts`、`rig.ts`、`face.ts` | 動作、骨架、表情 | 決定和表演分開 |

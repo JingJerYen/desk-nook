@@ -1,24 +1,30 @@
-// Two pets on the way, sculpted but not in the game yet: a Formosan black bear cub and a duckling. Same rules as shapes.ts.
-import { cone, ell } from './sdf';
+// Two pets on the way, sculpted but not in the game yet: a teddy bear and a duckling. Same rules as shapes.ts.
+import { box, cone, ell } from './sdf';
 import type { Recipe } from './shapes';
 const M = { mir: true }, H = { bone: 'head' as const }, E = { bone: 'ear' as const, mir: true }, A = { bone: 'arm' as const, mir: true }, L = { bone: 'leg' as const, mir: true };
 
-/** Plum-black wool, a shaggy ruff on the cheeks, tan eyebrows, and the white V that Formosan black bears wear on the chest. */
-export const bear = (): Recipe => {
-  const K = '#625a6c', V = '#fff3d6', T = '#dcb98f', N = '#4a4353';
+/** Wool for the bear: coat, lighter snout and tummy, felt soles and inner ears, and the one patch it was mended with. */
+export interface BearWool { coat: string; light: string; felt: string; patch: string }
+export const BEAR_WOOLS: Record<'caramel' | 'cocoa' | 'chestnut', BearWool> = {
+  caramel: { coat: '#b57a48', light: '#d3a06c', felt: '#8a5636', patch: '#6f9bb8' }, cocoa: { coat: '#80573f', light: '#a97d5c', felt: '#d2a583', patch: '#d98a7a' }, chestnut: { coat: '#a05c40', light: '#c98f6a', felt: '#e3bd94', patch: '#7fa886' },
+};
+/** An old-fashioned teddy bear: long snout, arms held out, legs stuck out in front so the felt soles show, and a mended tummy. */
+export const bear = ({ coat: K, light: T, felt: F, patch: P }: BearWool = BEAR_WOOLS.caramel): Recipe => {
+  const soles = ell([.215, .125, .345], [.066, .072, .034], F, M), patch = box([-.072, .335, .19], [.046, .044, .1], .012);
   return {
+    bald: [soles, patch],
     parts: [
-      ell([0, .26, -.03], [.262, .268, .235], K),
-      ell([0, .64, .02], [.345, .275, .29], K, { ...H, k: .07 }), ell([.235, .545, .06], [.165, .15, .15], K, { ...M, ...H, k: .07 }), ell([0, .56, .27], [.125, .095, .115], T, { ...H, k: .045, sharp: 4 }),
-      ell([.285, .865, -.03], [.112, .108, .062], K, { ...E, k: .035 }),
-      cone([.18, .31, .09], [.17, .12, .2], .078, .082, K, { ...A, k: .04 }), ell([.2, .085, .13], [.108, .092, .15], K, { ...L, k: .045 }), ell([0, .15, -.25], [.062, .056, .055], K, { bone: 'tail1', k: .05 }),
+      ell([0, .265, -.04], [.245, .265, .22], K),
+      ell([0, .645, 0], [.315, .285, .275], K, { ...H, k: .06 }), ell([.14, .56, .08], [.16, .14, .15], K, { ...M, ...H, k: .08 }), ell([0, .56, .27], [.122, .098, .15], T, { ...H, k: .05, sharp: 4 }),
+      ell([.268, .855, -.03], [.108, .106, .055], K, { ...E, k: .025 }),
+      cone([.2, .37, .02], [.325, .215, .1], .078, .084, K, { ...A, k: .035 }), cone([.13, .11, .06], [.205, .115, .24], .1, .098, K, { ...L, k: .04 }), ell([.21, .122, .3], [.096, .102, .05], K, { ...L, k: .03 }),
+      ell([0, .14, -.25], [.06, .056, .055], K, { bone: 'tail1', k: .04 }),
     ],
     paints: [
-      { shape: cone([.02, .245, .24], [.17, .385, .17], .036, .026, '', M), col: V }, { shape: ell([.288, .862, .035], [.066, .062, .05], '', M), col: T, soft: .025 }, { shape: ell([.13, .775, .27], [.04, .024, .07], '', M), col: T, soft: .014 },
-      { shape: ell([.2, .07, .29], [.056, .05, .05], '', M), col: T }, { shape: ell([.17, .06, .24], [.09, .05, .09], '', M), col: N, soft: .03 },
+      { shape: ell([0, .27, .2], [.14, .165, .12]), col: T, soft: .04 }, { shape: ell([.27, .852, .03], [.062, .06, .045], '', M), col: F, soft: .018 }, { shape: soles, col: F, soft: .008 }, { shape: patch, col: P, soft: .007 },
     ],
-    face: { eyes: { x: .152, y: .665, r: .047, yaw: .32 }, nose: { y: .608, r: [.043, .03, .026], col: '#2c2430' }, mouth: { y: .553, w: .042 }, blush: [.25, .57, .19] },
-    pivots: { head: [0, .42, 0], ear: [.27, .8, -.03], tail1: [0, .15, -.22], tail2: [0, .15, -.28], arm: [.18, .33, .07], leg: [.18, .1, .04] },
+    face: { eyes: { x: .135, y: .672, r: .04, yaw: .3 }, nose: { y: .607, r: [.044, .031, .024], col: '#4a2f25' }, mouth: { y: .548, w: .044 }, blush: [.225, .575, .17] },
+    pivots: { head: [0, .43, 0], ear: [.255, .79, -.03], tail1: [0, .14, -.22], tail2: [0, .14, -.28], arm: [.2, .38, .02], leg: [.14, .11, .06] },
   };
 };
 
@@ -38,7 +44,7 @@ export const duck = (): Recipe => {
     paints: [
       { shape: ell([0, .93, -.08], [.2, .13, .24]), col: B, soft: .03 }, { shape: ell([0, .49, -.32], [.2, .15, .21]), col: B, soft: .035 }, { shape: ell([.36, .2, -.13], [.075, .09, .13], '', M), col: B, soft: .025 },
     ],
-    face: { eyes: { x: .17, y: .672, r: .05, yaw: .42 }, nostril: [.036, .628], mouth: { y: .572, w: .034 }, blush: [.238, .575, .195] },
+    face: { eyes: { x: .165, y: .668, r: .04, yaw: .42 }, nostril: [.036, .628], mouth: { y: .572, w: .034 }, blush: [.238, .575, .195] },
     pivots: { head: [0, .43, 0], ear: [0, .89, .02], tail1: [0, .32, -.29], tail2: [0, .4, -.4], arm: [.262, .37, -.02], leg: [.125, .08, .06] },
   };
 };
