@@ -20,7 +20,7 @@ export class Hud {
     this.star = h('button', { cls: 'star', type: 'button', onclick: a.trick }, stitch(), this.starIcon, this.starText); this.make = key; this.stage3.append(stitch(), key('stop', '結束', a.stopTrick), key('photo', '拍照', a.photo, true), this.extra);
     this.el = h('section', { cls: 'hud', 'aria-label': '桌面' }, this.touch, h('div', { cls: 'top' }, this.home, h('span', { cls: 'grow' }), this.move, this.size), this.bubble, this.tool, this.thread, this.ring, this.coach, h('div', { cls: 'bottom' }, this.side, this.hint, this.star, this.tray, this.stage3));
   }
-  show(species: Species, ar: boolean): void { const n = INFO[species].name; this.homeText.textContent = `帶${n}回家`; this.name = n; this.starIcon.replaceChildren(icon(INFO[species].trick.icon, 24, 2.2)); this.starText.textContent = INFO[species].trick.name; this.size.hidden = this.move.hidden = !ar; this.useTool('none'); }
+  show(species: Species, n: string, ar: boolean): void { this.homeText.textContent = `帶${n}回家`; this.name = n; this.starIcon.replaceChildren(icon(INFO[species].trick.icon, 24, 2.2)); this.starText.textContent = INFO[species].trick.name; this.size.hidden = this.move.hidden = !ar; this.useTool('none'); }
   private name = ''; private playing = false; private make: (name: Icon, text: string, on: () => void, big?: boolean) => HTMLElement;
   /** Swap the everyday buttons for the trick's three, and back. */
   play(on: boolean, name = this.name): void { this.playing = on; this.name = name; this.tray.hidden = this.star.hidden = on; this.stage3.hidden = !on; this.size.classList.toggle('off', on); this.move.classList.toggle('off', on); this.panel(); this.trickKey(); this.clear(null); if (!on) this.setHint(''); }

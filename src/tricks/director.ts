@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { Ear } from '../audio/ear';
 import type { Sound } from '../audio/sound';
 import type { Store } from '../core/store';
-import { INFO } from '../pets/species';
 import { T } from '../tuning';
 import { h, icon } from '../ui/dom';
 import type { Hud } from '../ui/hud';
@@ -35,7 +34,7 @@ export class Director {
   }
 
   begin(): void {
-    const pet = this.stage.pet; if (!pet || this.active) return; const ar = this.stage.mode === 'ar'; this.hud.play(true, INFO[pet.species].name); if (pet.brain.mood === 'sleep') pet.brain.wake();
+    const pet = this.stage.pet; if (!pet || this.active) return; const ar = this.stage.mode === 'ar'; this.hud.play(true, this.store.nameOf(pet.species)); if (pet.brain.mood === 'sleep') pet.brain.wake();
     switch (pet.species) {
       case 'cat': if (ar) this.askEdge(); else this.run(new Push(this.cast(), DESK_EDGE, true)); break;
       case 'dog': this.run(new Leap(this.cast())); break;

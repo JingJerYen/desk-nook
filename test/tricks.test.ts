@@ -15,14 +15,14 @@ describe('cues', () => {
 describe('focus time', () => {
   it('runs on the clock and survives a reload', () => {
     let now = new Date(2026, 0, 5, 9, 0); const mem = box(), s = new Store(mem, () => now), stars: string[] = []; s.onStar = (p) => stars.push(p); s.choose('koala'); s.startFocus(25); now = new Date(2026, 0, 5, 9, 25);
-    const again = new Store(mem, () => now); again.onStar = (p) => stars.push(p); expect(again.focus).not.toBeNull(); expect(again.endFocus()).toEqual({ minutes: 25, full: true }); expect(stars).toEqual(['koala']); expect(again.focus).toBeNull(); expect(diary(again.page()).join()).toContain('25 分鐘');
+    const again = new Store(mem, () => now); again.onStar = (p) => stars.push(p); expect(again.focus).not.toBeNull(); expect(again.endFocus()).toEqual({ minutes: 25, full: true }); expect(stars).toEqual(['koala']); expect(again.focus).toBeNull(); expect(diary(again.page(), again.nameOf).join()).toContain('25 分鐘');
   });
   it('credits the koala even if another pet is out, and keeps minutes when stopped early', () => {
     let now = new Date(2026, 0, 5, 9, 0); const s = new Store(null, () => now); s.choose('koala'); s.startFocus(25); s.choose('cat'); now = new Date(2026, 0, 5, 9, 7, 30); expect(s.endFocus()).toEqual({ minutes: 7, full: false }); expect(s.page().stars ?? []).toEqual([]); expect(s.page().counts.koala?.best).toBe(7); expect(s.page().counts.cat).toBeUndefined();
   });
 });
 describe('signature stickers', () => {
-  it('gives one per pet per day and remembers the best try', () => { const s = new Store(null, () => new Date(2026, 0, 5)), got: string[] = []; s.onStar = (p) => got.push(p); s.choose('capybara'); s.trick(3); s.trick(5); s.trick(4); expect(got).toEqual(['capybara']); expect(s.page().counts.capybara?.best).toBe(5); expect(diary(s.page()).join()).toContain('5 顆柚子'); });
+  it('gives one per pet per day and remembers the best try', () => { const s = new Store(null, () => new Date(2026, 0, 5)), got: string[] = []; s.onStar = (p) => got.push(p); s.choose('capybara'); s.trick(3); s.trick(5); s.trick(4); expect(got).toEqual(['capybara']); expect(s.page().counts.capybara?.best).toBe(5); expect(diary(s.page(), s.nameOf).join()).toContain('5 顆柚子'); });
   it('opens saves made before tricks existed', () => { const mem = box(), old = new Store(mem, () => new Date(2026, 0, 5)); old.feed(); const raw = JSON.parse(mem.getItem('desk-nook')!); delete raw.sound; delete raw.focus; mem.setItem('desk-nook', JSON.stringify(raw)); const s = new Store(mem, () => new Date(2026, 0, 5)); expect(s.sound).toBe(true); expect(s.focus).toBeNull(); s.trick(2); expect(s.page().stars).toEqual(['cat']); });
 });
 describe('listening for a bag', () => {

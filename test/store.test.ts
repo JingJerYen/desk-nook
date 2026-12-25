@@ -15,7 +15,7 @@ describe('journal', () => {
   });
   it('needs real brushing before the brush sticker', () => { const s = new Store(null, () => at('2026-12-24T10:00')); s.brush(T.BRUSH_FOR_STICKER / 2); expect(s.page().done.brush).toBeUndefined(); s.brush(T.BRUSH_FOR_STICKER / 2); expect(s.page().done.brush).toBe('cat'); });
   it('opens a new page at local midnight and keeps the old one', () => { let now = at('2026-12-24T23:59'); const s = new Store(null, () => now); s.feed(); now = at('2026-12-25T00:01'); expect(s.page().done).toEqual({}); expect(s.days).toEqual(['2026-12-24', '2026-12-25']); expect(s.daysTogether).toBe(2); });
-  it('writes the day in words', () => { const s = new Store(null, () => at('2026-12-24T10:00')); s.feed(); s.fetch(); s.fetch(); expect(diary(s.page())).toEqual(['橘子吃了 1 份小魚乾，追回 2 次球。']); });
+  it('writes the day in words', () => { const s = new Store(null, () => at('2026-12-24T10:00')); s.feed(); s.fetch(); s.fetch(); expect(diary(s.page(), s.nameOf)).toEqual(['橘子吃了 1 份小魚乾，追回 2 次球。']); });
 });
 describe('saving', () => {
   it('comes back after a reload, hours later', () => { const box = fakeBox(); let now = at('2026-12-24T10:00'); const a = new Store(box, () => now); a.choose('koala'); a.feed(); const full = a.pet.full; now = at('2026-12-24T12:00'); const b = new Store(box, () => now); expect(b.active).toBe('koala'); expect(b.pet.full).toBeCloseTo(full - 2 * T.FULL_LOSS_PER_HOUR); });

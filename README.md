@@ -59,6 +59,8 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `src/world/ar.ts` | 找桌面、放置、固定位置 | 換掉 AR 技術時只改這裡 |
 | `src/world/input.ts` | 手勢判讀 | 同上，兩種模式共用 |
 | `src/world/photo.ts` | 拍照合成 | AR 相機影像有自己的規則 |
+| `src/core/names.ts` | 名字的整理和長度限制 | 規則單純，可以單獨測試 |
+| `src/ui/naming.ts` | 取名字的卡片和鉛筆按鈕 | 首頁和夥伴頁共用 |
 | `src/core/store.ts` | 狀態、手帳、存檔 | 沒有畫面，可以單獨測試 |
 | `src/core/pieces.ts` | 十二件配件要什麼毛球、多難、何時打開 | 純資料，調整難易度只動這裡 |
 | `src/core/basket.ts` | 毛球收支、作品星星、誰戴了什麼 | 沒有畫面，可以單獨測試 |
@@ -103,6 +105,7 @@ node scripts/check-craft.mjs http://localhost:5200/ felt
 
 ```bash
 node scripts/check-turn.mjs
+node scripts/check-name.mjs
 ```
 
 前三支用假的 AR 手機走完找桌面、放置、照顧、拍照和招牌互動（最後一個字換成 `dog`、`koala`、`capybara`、`guinea` 測其他四隻），不能代替真機測試。`check-sound.mjs` 不用開網站，它量每個音效在手機喇叭上的響度和延遲。

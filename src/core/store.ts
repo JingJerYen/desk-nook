@@ -2,6 +2,7 @@
 import { INFO, SPECIES, type Species } from '../pets/species';
 import { T } from '../tuning';
 import { Basket, type BasketSave } from './basket';
+import { nameFits, tidyName } from './names';
 import { PIECE, type PieceId } from './pieces';
 
 export type Need = 'full' | 'clean' | 'pep' | 'bond';
@@ -13,7 +14,7 @@ export interface Count { feed: number; fetch: number; brush: number; stroke: num
 /** Focus time runs on the clock, not on frames, so it survives a locked screen or a reload. */
 export interface Focus { start: number; end: number; peeks: number }
 export interface Page { done: Partial<Record<Task, Species>>; counts: Partial<Record<Species, Count>>; stars?: Species[]; made?: PieceId[] }
-export interface Save { v: 1; active: Species; met: string; at: number; pets: Record<Species, PetState>; pages: Record<string, Page>; sound?: boolean; music?: boolean; turned?: boolean; focus?: Focus | null; basket?: BasketSave }
+export interface Save { v: 1; active: Species; met: string; at: number; pets: Record<Species, PetState>; pages: Record<string, Page>; sound?: boolean; music?: boolean; turned?: boolean; focus?: Focus | null; basket?: BasketSave; names?: Partial<Record<Species, string>> }
 const KEY = 'desk-nook';
 const top = (v: number) => Math.min(100, Math.max(0, v));
 
@@ -52,6 +53,10 @@ export class Store {
 
   tick(): void { const now = this.clock().getTime(), h = Math.max(0, now - this.data.at) / 36e5; for (const s of SPECIES) this.data.pets[s] = drift(this.data.pets[s], h); this.data.at = now; this.save(); }
   choose(s: Species): void { this.data.active = s; this.save(); }
+  /** The name you gave it, or the one it came with. Always ask here, so a new name shows up everywhere. */
+  nameOf = (s: Species): string => this.data.names?.[s] || INFO[s].defaultName;
+  /** An empty name brings back the one it came with. */
+  rename(s: Species, raw: string): void { const name = tidyName(raw); if (!nameFits(name)) return; const names = (this.data.names ??= {}); if (!name || name === INFO[s].defaultName) delete names[s]; else names[s] = name; this.save(); }
   feed(): void { const c = this.count(); c.feed++; this.gain({ full: T.GAIN_FEED, bond: 2 }); this.finish('feed'); }
   fetch(): void { const c = this.count(); c.fetch++; this.gain({ pep: -T.COST_FETCH, bond: T.GAIN_FETCH / 5 }); this.finish('play'); }
   brush(distance: number): void { const c = this.count(); c.brush += distance; this.gain({ clean: distance * T.GAIN_BRUSH_PER_UNIT, bond: distance * 0.3 }, false); if (c.brush >= T.BRUSH_FOR_STICKER) { this.finish('brush'); this.basket.brushed(this.active); } else this.onChange(); }
@@ -88,7 +93,7 @@ export class Store {
 
 /** What the pet would like right now, in its own words. */
 export function wish(s: Store): { text: string; task: Task | null } {
-  const { name, food } = INFO[s.active], p = s.pet, done = s.page().done;
+  const { food } = INFO[s.active], name = s.nameOf(s.active), p = s.pet, done = s.page().done;
   if (p.pep < T.TIRED_BELOW) return { text: `${name}有點睏`, task: null };
   if (p.full < T.WISH_BELOW) return { text: `${name}想吃${food}`, task: 'feed' };
   if (p.clean < T.WISH_BELOW) return { text: `${name}想梳梳毛`, task: 'brush' };
@@ -99,10 +104,10 @@ const TRICK_LINE: Record<Species, (n: number) => string> = {
   cat: (n) => `推了 ${n} 次東西下桌，被你接住三次才認輸`, dog: (n) => `跳起來連續接到 ${n} 顆球`, koala: (n) => `抱著筆筒陪你專心 ${n} 分鐘`, capybara: (n) => `泡了熱水澡，頭上疊了 ${n} 顆柚子`, guinea: () => '聽到塑膠袋聲，帶著芝麻和米粒衝過來',
 };
 /** The diary sentence that writes itself from what happened that day. */
-export function diary(page: Page): string[] {
+export function diary(page: Page, nameOf: (s: Species) => string): string[] {
   const made = page.made?.length ? [`戳好了${page.made.map((p) => PIECE[p].name).join('、')}。`] : [];
   return [...SPECIES.flatMap((s) => {
-    const c = page.counts[s]; if (!c) return []; const { name, food } = INFO[s], bits: string[] = [];
+    const c = page.counts[s]; if (!c) return []; const { food } = INFO[s], name = nameOf(s), bits: string[] = [];
     if (c.feed) bits.push(`吃了 ${c.feed} 份${food}`); if (c.fetch) bits.push(`追回 ${c.fetch} 次球`); if (c.brush >= T.BRUSH_FOR_STICKER) bits.push('梳得蓬蓬的'); if (c.stroke > 8) bits.push('被摸到瞇起眼睛'); if (c.best) bits.push(TRICK_LINE[s](c.best));
     return bits.length ? [`${name}${bits.join('，')}。`] : [];
   }), ...made];

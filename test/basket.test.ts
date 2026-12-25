@@ -18,7 +18,7 @@ describe('patterns', () => {
 describe('making', () => {
   it('takes the wool only when there is enough', () => { const s = new Store(null, () => day(5)), b = s.basket; s.data.basket = { wool: { cat: 2 } }; expect(b.finish('scarf', 3)).toBeNull(); expect(b.wool('cat')).toBe(2); expect(b.stars('scarf')).toBe(0); s.data.basket.wool!.cat = 4; expect(b.finish('scarf', 3)).toEqual([]); expect(b.wool('cat')).toBe(1); });
   it('keeps the best stars and charges one ball for another go', () => { const s = new Store(null, () => day(5)), b = s.basket; rich(s); b.finish('scarf', 1); b.finish('egg', 1); b.finish('beanie', 3); b.finish('beanie', 1); expect(b.stars('beanie')).toBe(3); expect(b.cost('beanie')).toEqual([['cat', 1]]); });
-  it('goes in the diary', () => { const s = new Store(null, () => day(5)); rich(s); s.basket.finish('scarf', 2); expect(diary(s.page())).toEqual(['戳好了小圍巾。']); });
+  it('goes in the diary', () => { const s = new Store(null, () => day(5)); rich(s); s.basket.finish('scarf', 2); expect(diary(s.page(), s.nameOf)).toEqual(['戳好了小圍巾。']); });
 });
 describe('dressing up', () => {
   it('wears one piece per place, per pet, and only what is made', () => { const s = new Store(null, () => day(5)), b = s.basket; rich(s); expect(b.toggle('egg')).toBe(false); b.finish('egg', 1); b.finish('bow', 1); b.finish('scarf', 1); b.toggle('egg'); b.toggle('scarf'); expect(b.outfit('cat')).toEqual({ head: 'egg', neck: 'scarf' }); b.toggle('bow'); expect(b.outfit('cat').head).toBe('bow'); b.toggle('bow'); expect(b.outfit('cat')).toEqual({ neck: 'scarf' }); expect(b.outfit('dog')).toEqual({}); });
