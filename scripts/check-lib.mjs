@@ -8,5 +8,7 @@ export async function openPhone(url = 'http://localhost:5200/') {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 330, height: 690 }, hasTouch: true }); p.setDefaultTimeout(12000);
   const errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); await p.addInitScript(device);
   await p.goto(url); await p.waitForFunction(() => window.nookDebug?.stage.pet); await p.evaluate(() => window.fakePhone.pose(0, 1.25, 0.45, -0.85)); await p.waitForSelector('.quiet:visible');
-  return { b, p, errors, phase: (want) => p.waitForFunction((w) => window.nookDebug.ar.phase === w, want), ok: (t) => console.log('ok  ', t) };
+  /** Drawing in 3D is slow without a graphics card, so checks that do not look at it switch it off. */
+  const blind = (on = true) => p.evaluate((on) => { const r = window.nookDebug.view.renderer; window.realRender ??= r.render; r.render = on ? () => {} : window.realRender; }, on);
+  return { b, p, errors, blind, phase: (want) => p.waitForFunction((w) => window.nookDebug.ar.phase === w, want), ok: (t) => console.log('ok  ', t) };
 }

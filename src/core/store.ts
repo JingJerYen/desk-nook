@@ -107,7 +107,7 @@ const TRICK_LINE: Record<Species, (n: number) => string> = {
   cat: (n) => `推了 ${n} 次東西下桌，被你接住三次才認輸`, dog: (n) => `跳起來連續接到 ${n} 顆球`, koala: (n) => `抱著筆筒陪你專心 ${n} 分鐘`, capybara: (n) => `泡了熱水澡，頭上疊了 ${n} 顆柚子`, guinea: () => '聽到塑膠袋聲，帶著芝麻和米粒衝過來',
   bear: (n) => `抱著你的手指 ${n} 秒，抱到睡著`, duck: (n) => `用肚子滑進池塘 ${n} 次`,
 };
-const MELT_LINE: Record<Species, string> = { cat: '被摸到翻肚子', dog: '被摸到翻肚子踢腿', koala: '抱著你的手指不放', capybara: '舒服到整隻倒下來', guinea: '被摸到融化成一灘', bear: '被摸到往後躺平', duck: '被摸到翻過來踢腳' };
+export const MELT_LINE: Record<Species, string> = { cat: '被摸到翻肚子', dog: '被摸到翻肚子踢腿', koala: '抱著你的手指不放', capybara: '舒服到整隻倒下來', guinea: '被摸到融化成一灘', bear: '被摸到往後躺平', duck: '被摸到翻過來踢腳' };
 /** The diary sentence that writes itself from what happened that day. */
 export function diary(page: Page, nameOf: (s: Species) => string): string[] {
   const made = page.made?.length ? [`戳好了${page.made.map((p) => PIECE[p].name).join('、')}。`] : [];

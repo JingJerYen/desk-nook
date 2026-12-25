@@ -1,7 +1,9 @@
 // Boots the app and connects the pieces: which screen is up, what a button does, and the frame loop.
 import * as THREE from 'three';
 import './styles.css';
-import { keepPhoto, sharePhoto } from './core/photos';
+import './journal.css';
+import { caption } from './core/caption';
+import { keepPhoto, type Shot } from './core/photos';
 import { Quality } from './core/quality';
 import { Store, wish } from './core/store';
 import { Debug } from './debug';
@@ -10,7 +12,8 @@ import { T } from './tuning';
 import { h, icon } from './ui/dom';
 import { friendsView } from './ui/friends';
 import { Hud, type Tool } from './ui/hud';
-import { journalView, STICKER } from './ui/journal';
+import { STICKER, starSticker } from './ui/day';
+import { journalView } from './ui/journal';
 import { nookView } from './ui/nook';
 import { ArDesk } from './world/ar';
 import { Input } from './world/input';
@@ -25,12 +28,12 @@ import { PIECE, type PieceId } from './core/pieces';
 import { craftView } from './ui/craft';
 import { feltingView } from './ui/felting';
 import { openNaming } from './ui/naming';
+import { snapCard } from './ui/snap';
 import { woolSlip } from './ui/wool';
 import { Felting } from './tricks/felting';
 import { FLAT } from './pets/fit';
 import { makePiece } from './pets/wearables';
 import { Director } from './tricks/director';
-import { starSticker } from './ui/journal';
 
 type Tab = 'nook' | 'craft' | 'journal' | 'friends';
 const ui = document.querySelector<HTMLElement>('#ui')!, box = (() => { try { return localStorage; } catch { return null; } })();
@@ -41,7 +44,7 @@ let arReady = false, tab: Tab = 'nook', out = false, tool: Tool = 'none', size =
 
 const hud = new Hud({ home: goHome, feed, ball: () => pick('ball'), photo: snap, brush: () => pick('brush'), call, size: nextSize, move: () => { pick('none'); stage.reset(); ar.search(); }, trick: () => { pick('none'); director.begin(); }, stopTrick: () => (store.focus && store.active === 'koala' ? endFocus() : director.stop()) });
 const director = new Director(view, stage, sound, hud, store, () => quality.layers); director.onHome = goHome;
-const nook = nookView(store, { ar: () => void playInAr(), desk: playOnDesk, debug: () => debug.toggle(), quitFocus: endFocus, mute: () => { sound.set(!store.sound); store.sound = !store.sound; }, music: () => { store.music = !store.music; music.set(store.music); }, rename }), journal = journalView(store, () => (arReady ? void playInAr() : playOnDesk())), friends = friendsView(store, (s) => { store.choose(s); void loadPet(); show('nook'); }, rename);
+const nook = nookView(store, { ar: () => void playInAr(), desk: playOnDesk, debug: () => debug.toggle(), quitFocus: endFocus, mute: () => { sound.set(!store.sound); store.sound = !store.sound; }, music: () => { store.music = !store.music; music.set(store.music); }, rename }), journal = journalView(store, ui, { play: () => (arReady ? void playInAr() : playOnDesk()), share: canShare, say }), friends = friendsView(store, (s) => { store.choose(s); void loadPet(); show('nook'); }, rename);
 const craft = craftView(store, { make, look }), work = feltingView({ quit: () => endWork(), keep: () => endWork(), wear: () => { if (making && !store.basket.wears(making)) store.basket.toggle(making); endWork(); } }), slip = woolSlip(() => sound.play('pop')); let making: PieceId | null = null;
 const pet = h('div', { cls: 'touch' });
 const tabs = h('nav', { id: 'tabs', 'aria-label': '主選單' }, ...([['nook', 'home', '小窩'], ['craft', 'craft', '配件'], ['journal', 'journal', '手帳'], ['friends', 'friends', '夥伴']] as const).map(([id, i, text]) => h('button', { type: 'button', 'data-tab': id, onclick: () => show(id) }, icon(i), text, h('i', { cls: 'tab-mark' }))));
@@ -51,9 +54,9 @@ const hooks = { stroke: (s: number) => store.stroke(s), brush: (d: number) => st
 const inputs = [new Input(pet, view, stage, hooks), new Input(hud.touch, view, stage, hooks)];
 
 function show(t: Tab): void {
-  if (tab === 'craft' && t !== 'craft') craft.pick(null); tab = t; nook.el.hidden = out || t !== 'nook'; craft.el.hidden = out || !!making || t !== 'craft'; pet.hidden = out || (t !== 'nook' && t !== 'craft'); journal.el.hidden = out || t !== 'journal'; friends.el.hidden = out || t !== 'friends'; tabs.hidden = out || !!making; hud.el.hidden = !out; hush(); ui.dataset.tab = out ? 'out' : t;
+  if (tab === 'craft' && t !== 'craft') craft.pick(null); if (tab === 'journal' && t !== 'journal') journal.close(); const again = tab === t; tab = t; nook.el.hidden = out || t !== 'nook'; craft.el.hidden = out || !!making || t !== 'craft'; pet.hidden = out || (t !== 'nook' && t !== 'craft'); journal.el.hidden = out || t !== 'journal'; friends.el.hidden = out || t !== 'friends'; tabs.hidden = out || !!making; hud.el.hidden = !out; hush(); ui.dataset.tab = out ? 'out' : t;
   for (const b of tabs.children) { if (b.getAttribute('data-tab') === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
-  if (t === 'nook') nook.refresh(arReady); if (t === 'craft') craft.refresh(); if (!out && !making) { const dress = t === 'craft', below = dress ? craft.height : T.NOOK_BELOW_PX; if (view.nookBelow !== below) { view.nookBelow = below; view.nookAbove = dress ? T.DRESS_ABOVE_PX : T.NOOK_ABOVE_PX; view.frame('nook'); } } if (t === 'journal') journal.refresh(store.today); if (t === 'friends') friends.refresh();
+  if (t === 'nook') nook.refresh(arReady); if (t === 'craft') craft.refresh(); if (!out && !making) { const dress = t === 'craft', below = dress ? craft.height : T.NOOK_BELOW_PX; if (view.nookBelow !== below) { view.nookBelow = below; view.nookAbove = dress ? T.DRESS_ABOVE_PX : T.NOOK_ABOVE_PX; view.frame('nook'); } } if (t === 'journal') { if (again) journal.turn('day'); else journal.refresh(); } if (t === 'friends') friends.refresh();
 }
 /** Music belongs to home, and never to focus time. */
 function hush(): void { music.scene(out || (store.focus && store.active === 'koala') ? null : store.active); }
@@ -94,14 +97,16 @@ function call(): void { if (stage.call()) return; const m = stage.pet?.brain.moo
 function nextSize(): void { size = (size + 1) % T.SIZES_M.length; ar.resize(T.SIZES_M[size]); hud.sizeLabel(['小', '中', '大'][size]); }
 
 function snap(): void {
-  if (stage.mode !== 'ar') { void snapCanvas(view, '#E9DFCB').then(showPhoto); return; }
+  if (stage.mode !== 'ar') { const about = moment(); void snapCanvas(view, '#E9DFCB').then((b) => showPhoto(b, about)); return; }
   const manual = () => { say('按鈕會藏起來幾秒，請用手機的截圖鍵拍'); setTimeout(() => hud.hideFor(5000), 2600); }; if (!ar.hasCamera) { manual(); return; }
-  ar.onFrame = (frame, space) => { const p = snapAr(view, frame, space); if (p) void p.then(showPhoto); else manual(); };
+  ar.onFrame = (frame, space) => { const about = moment(), p = snapAr(view, frame, space); if (p) void p.then((b) => showPhoto(b, about)); else manual(); };
 }
-function showPhoto(blob: Blob | null): void {
-  if (!blob) { say('這張沒拍好，再試一次'); return; } void keepPhoto(store.today, blob); navigator.vibrate?.(15); sound.play('shutter'); const url = URL.createObjectURL(blob), close = () => { card.remove(); URL.revokeObjectURL(url); };
-  const card = h('div', { id: 'snap', role: 'dialog', 'aria-label': '剛拍的照片' }, h('div', { cls: 'polaroid' }, h('img', { src: url, alt: `${store.nameOf(store.active)}在桌上` }), '貼進今天的手帳了'), h('div', { cls: 'choices' }, h('button', { type: 'button', onclick: close }, '繼續玩'), canShare && h('button', { type: 'button', onclick: () => void sharePhoto(blob, `desk-nook-${store.today}`) }, '分享'))); ui.append(card);
+/** What the photo shows, and where in it the pet is. */
+function moment(): Pick<Shot, 'day' | 'pet' | 'say' | 'focus'> {
+  const p = stage.pet!, b = p.brain, at = view.toScreen(stage.group.localToWorld(new THREE.Vector3(p.pose.x, p.pose.y + p.height * 0.55, p.pose.z))), part = (v: number) => Math.min(1, Math.max(0, v));
+  return { day: store.today, pet: p.species, say: caption(store.nameOf(p.species), p.species, { doing: director.trick?.say?.(), mood: b.mood, cozy: b.cozy, outfit: store.basket.outfit(p.species) }), focus: at ? [part(at.x / innerWidth), part(at.y / innerHeight)] : [0.5, 0.55] };
 }
+function showPhoto(blob: Blob | null, about: Pick<Shot, 'day' | 'pet' | 'say' | 'focus'>): void { if (!blob) { say('這張沒拍好，再試一次'); return; } navigator.vibrate?.(15); sound.play('shutter'); snapCard(ui, blob, { alt: about.say, name: `desk-nook-${about.day}`, share: canShare, kept: keepPhoto(blob, about) }); }
 
 stage.onEvent = (e) => { if (e === 'ate') store.feed(); if (e === 'melted') { store.melted(); navigator.vibrate?.(25); } if (e === 'fetched') { store.fetch(); if (store.pet.pep < T.TIRED_BELOW && tool === 'ball') { pick('none'); say(`${store.nameOf(store.active)}玩累了，讓牠睡一下`); } } };
 store.onSticker = (t) => { const s = STICKER[t]; sound.play('sticker'); hud.toast('新貼紙，貼進手帳了', h('span', { cls: 'sticker', style: `--c:${s.col};--r:${s.tilt}deg` }, icon(s.icon, 24, 2.2))); };

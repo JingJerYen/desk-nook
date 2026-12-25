@@ -62,7 +62,11 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `src/world/input.ts` | 手勢判讀 | 同上，兩種模式共用 |
 | `src/world/photo.ts` | 拍照合成 | AR 相機影像有自己的規則 |
 | `src/core/names.ts` | 名字的整理和長度限制 | 規則單純，可以單獨測試 |
-| `src/ui/naming.ts` | 取名字的卡片和鉛筆按鈕 | 首頁和夥伴頁共用 |
+| `src/ui/naming.ts`、`cards.ts` | 取名字的鉛筆；問一件事的小卡片 | 取名字、改照片的字、丟照片共用同一種卡片 |
+| `src/core/photos.ts` | 照片的存放：縮小、列出、改字、丟掉、轉成 JPEG 分享 | 照片太大，不能放進一般存檔，所以有自己的資料庫 |
+| `src/core/caption.ts`、`words.ts` | 照片下面那句話；日期、時間、容量的說法 | 沒有畫面，可以單獨測試 |
+| `src/ui/journal.ts`、`day.ts`、`album.ts`、`photo.ts`、`print.ts` | 手帳的外殼和分頁：每日、相簿、點開一張照片、一張相紙的樣子 | 一頁一個檔，外殼只管翻頁 |
+| `src/ui/snap.ts` | 剛拍完的那張卡片 | 要等照片真的存好才說「貼進手帳了」 |
 | `src/core/store.ts` | 狀態、手帳、存檔 | 沒有畫面，可以單獨測試 |
 | `src/core/pieces.ts` | 十二件配件要什麼毛球、多難、何時打開，還有哪隻寵物給哪種顏色 | 純資料，調整難易度只動這裡 |
 | `src/core/basket.ts` | 毛球收支、作品星星、誰戴了什麼 | 沒有畫面，可以單獨測試 |
@@ -105,6 +109,12 @@ node scripts/check-craft.mjs http://localhost:5200/ felt
 ```
 
 最後一個字換成 `music`，改測主題曲和音樂開關。
+
+```bash
+node scripts/check-album.mjs http://localhost:5200/ keep
+```
+
+最後一個字換成 `one`，改測點開一張照片之後的每個按鈕。
 
 ```bash
 node scripts/check-turn.mjs

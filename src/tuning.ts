@@ -144,6 +144,14 @@ export const T = {
   WOOL_BRUSH: 1, // balls for a good brushing, once a day per pet
   WOOL_TRICKS_A_DAY: 3, // most balls one pet's signature trick gives in a day
 
+  // album: how large photos are kept. One whole photo takes about 0.15 MB
+  PHOTO_LONG: 1600, // points along its long side
+  PHOTO_QUALITY: 0.8,
+  PRINT_WIDE: 400, // the little print the album shows
+  PRINT_SHAPE: 1 / 1.13, // width to height
+  PRINT_QUALITY: 0.78,
+  CAPTION_MAX: 20, // characters under a photo
+
   // brush
   BRUSH_FLUFF_EVERY: 0.35, // brushing distance between puffs of loose wool
 

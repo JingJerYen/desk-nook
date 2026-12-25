@@ -14,7 +14,8 @@ export class Push implements Trick {
     this.thing = this.make(); this.wall.position.set(e.x, 0, e.z); this.wall.rotation.y = Math.atan2(e.nx, e.nz); if (!solidDesk) c.stage.group.add(this.wall); this.arrive(); c.hint(`${this.count()}　東西掉落時，用手指點圈圈`);
   }
   private count(): string { return `接住 ${Math.min(this.caught, T.CATCHES_TO_WIN)}／${T.CATCHES_TO_WIN}`; }
-  private make(): THREE.Group { const g = PUSHABLE[this.tries % PUSHABLE.length](); g.rotation.order = 'YXZ'; this.c.stage.group.add(g); return g; }
+  private make(): THREE.Group { const g = PUSHABLE[this.tries % PUSHABLE.length].make(); g.rotation.order = 'YXZ'; this.c.stage.group.add(g); return g; }
+  private get what(): string { return PUSHABLE[this.tries % PUSHABLE.length].name; }
   /** A spot `d` in from the edge, `s` along it. */
   private spot(d: number, s = this.side): { x: number; z: number } { const { x, z, nx, nz } = this.e; return { x: x - nx * d + nz * s, z: z - nz * d - nx * s }; }
   private go(p: Phase): void { this.phase = p; this.t = 0; this.c.clear(this.loose ? 'all' : null); if (!this.loose) this.c.target(null); } // on a real desk the edge is often right behind the buttons
@@ -66,5 +67,6 @@ export class Push implements Trick {
     const g = this.thing, e = this.e; if (this.phase === 'caught') { g.position.lerp(this.c.hand, 1 - Math.exp(-10 * dt)); g.rotation.y += dt * 4; g.rotation.x *= Math.exp(-6 * dt); g.scale.setScalar(Math.max(0.01, Math.min(0.65, (1.2 - this.t) * 5))); return; }
     this.place(g.position); g.rotation.set(this.turn, Math.atan2(e.nx, e.nz), 0); g.scale.setScalar(Math.min(1, g.scale.x + dt * 4)); if (this.phase === 'arrive' && this.t < 0.05) g.scale.setScalar(0.05); g.traverse((o) => { o.castShadow = this.phase !== 'fall'; });
   }
+  say(): string { const it = this.what; return this.phase === 'caught' ? `推的${it}被接住了` : this.loose || this.phase === 'gone' ? `把${it}推下桌` : `想把${it}推下去`; }
   dispose(): void { this.c.target(null); discard(this.thing); discard(this.wall); }
 }

@@ -1,5 +1,6 @@
 // Capybara: climbs into a mug and soaks. Drop yuzu onto its swaying head and see how high they stack.
 import * as THREE from 'three';
+import { few } from '../core/words';
 import { yuzu } from '../pets/accessories';
 import { T } from '../tuning';
 import type { Cup } from '../world/marker';
@@ -54,6 +55,7 @@ export class Bath implements Trick {
     const soak = this.phase === 'soak', p = this.c.pet.pose, k = this.pool.scale.x; this.pool.scale.setScalar(k + ((soak || this.phase === 'jump' ? 1 : 0.001) - k) * Math.min(1, dt * 5)); this.pool.position.y = this.cup.h * 0.93 + Math.sin(this.time * 2.2) * 0.004;
     this.paws.visible = soak; if (soak) { this.paws.position.set(this.cup.x + Math.sin(p.yaw) * this.cup.r * 0.97, this.cup.h + 0.02 * this.size, this.cup.z + Math.cos(p.yaw) * this.cup.r * 0.97); this.paws.rotation.y = p.yaw; this.paws.scale.setScalar(this.size); }
   }
+  say(): string { return this.stacked ? `頂了${few(this.stacked)}顆柚子` : this.phase === 'soak' ? '在泡澡' : '準備泡澡'; }
   dispose(): void {
     const { pet, stage } = this.c, inside = this.phase === 'soak' || this.phase === 'jump', w = towards(this.c, this.cup.x, this.cup.z), out = this.cup.r + 0.6; for (const o of this.pile) discard(o); if (this.drop) discard(this.drop.o); discard(this.things); discard(this.paws); pet.anim.roll = 0; pet.size = 1; pet.clothes.hat(true);
     if (inside) { pet.place(this.cup.x + w.x * out, this.cup.z + w.z * out, Math.atan2(w.x, w.z)); this.c.sound('shake'); stage.effects.burst('drop', pet.brain.x, 0.5, pet.brain.z, 8, 0.35); }

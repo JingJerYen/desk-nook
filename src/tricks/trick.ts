@@ -32,6 +32,8 @@ export interface Trick {
   toss?(side: number, power: number, tap: boolean): void;
   /** The trick's own button. */
   press?(): void;
+  /** What a photo taken right now shows, to go after the pet's name. */
+  say?(): string;
   /** How far the view should look below the desk top (camera-free play only). */
   low?: number;
   dispose(): void;

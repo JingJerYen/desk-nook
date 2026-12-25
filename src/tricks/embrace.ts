@@ -32,5 +32,6 @@ export class Embrace implements Trick {
   }
   /** It leans towards the finger, and further the sleepier it gets. */
   animate(dt: number): void { const p = this.finger && this.chest(), to = p && this.finger ? THREE.MathUtils.clamp((p.x - this.finger.x) / p.tall, -0.5, 0.5) * 0.5 * Math.min(1, 0.4 + this.seconds / T.HUG_MARKS[0]) : 0; this.lean += (to - this.lean) * (1 - Math.exp(-5 * dt)); this.c.pet.anim.roll = this.lean; }
+  say(): string { return this.phase === 'asleep' ? '抱著你睡著了' : this.phase === 'held' ? '抱住你了' : '張開手要抱抱'; }
   dispose(): void { this.c.pet.anim.roll = 0; }
 }

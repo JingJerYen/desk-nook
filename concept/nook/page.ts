@@ -27,7 +27,7 @@ W.shoot = async (s: any) => {
       if (i.held) { const o = yarnBall(); p.mouth.add(o); } for (const [x, y, z] of i.pins ?? []) p.pin(yuzu(), x, y, z); if (i.bare && p.held) p.held.visible = false;
     } else if (i.piece) { const f = furniture(i.piece); holder.add(f.group); if (i.on) f.light?.(true); if (f.moving && i.move) f.moving.rotation.set(...(i.move as [number, number, number])); if (f.moving && i.squash) f.moving.scale.set(...(i.squash as [number, number, number])); if (i.with) { const inner = i.with; f.moving; (holder as any).seat = f.moving; } }
     else if (i.toy) { const o = (toys as any)[i.toy](...(i.args ?? [])); holder.add(o); }
-    else if (i.pushable !== undefined) holder.add(toys.PUSHABLE[i.pushable]());
+    else if (i.pushable !== undefined) holder.add(toys.PUSHABLE[i.pushable].make());
     else if (i.meal) { const m = meal(i.meal); holder.add(m.group); for (let n = 0; n < (i.eaten ?? 0); n++) m.bites[n].visible = false; }
     else if (i.paws) { for (const q of [1, -1]) toys.add(holder, new THREE.SphereGeometry(0.075, 18, 14).scale(1.05, 0.75, 1), toys.mat('#6d4630', 0.9), q * 0.15); } else if (i.rug) holder.add(nookSet()); else if (i.ball) holder.add(yarnBall()); else if (i.room) { const m = room.room(); m.hour(i.night ?? 0); if (i.photo) { const t = await new THREE.TextureLoader().loadAsync(i.photo); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.hang(t); } holder.add(m.group); } else if (i.fn) holder.add(new Function('THREE', 'toys', 'return (' + i.fn + ')()')(THREE, toys));
   }

@@ -21,6 +21,7 @@ export class Hug implements Trick {
     if (this.phase === 'asleep') { this.snore -= dt; if (this.snore < 0) { this.snore = 4.2; this.c.sound('snore'); this.c.stage.effects.burst('zzz', this.x, this.c.pet.height, this.z, 1, 0.05); } }
   }
   down(): boolean { if (this.phase === 'asleep') { this.peek(); return true; } return false; }
+  say(): string { return { arrive: '去找東西抱', asleep: '抱著筆筒睡著了', peek: '偷看你有沒有專心', done: '伸了個懶腰' }[this.phase]; }
   dispose(): void { discard(this.pot); if (this.c.pet.held) this.c.pet.held.visible = true; }
 }
 /** Where the pot stands when there is no real one. */

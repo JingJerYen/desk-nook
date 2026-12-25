@@ -49,5 +49,6 @@ export class Herd implements Trick {
   }
   private serve(): void { this.go('feast'); this.c.clear('panel'); const s = this.seat(0, -0.42), h = (this.hay = hay()); h.position.set(s.x, 0, s.z); h.scale.setScalar(0.1); this.c.stage.group.add(h); this.c.sound('rustle'); this.c.buzz(20); this.c.hint('開飯'); this.all.forEach((p, i) => { const a = this.seat(i), k = i ? 0.62 : 0.36, d = Math.hypot(s.x - a.x, s.z - a.z); p.brain.act('nibble', { goal: { x: s.x + ((a.x - s.x) / d) * (k - 0.02), z: s.z + ((a.z - s.z) / d) * (k - 0.02), stop: 0.04, speed: 1.3 }, face: s }); }); }
   animate(dt: number, alpha: number): void { for (const p of this.friends) if (p.root.visible) p.animate(dt, alpha, this.c.eye); }
+  say(): string { return { listen: '在聽塑膠袋的聲音', run: '和芝麻、米粒衝過來', beg: '和芝麻、米粒等開飯', feast: '和芝麻、米粒一起吃', full: '和芝麻、米粒都吃飽了' }[this.phase]; }
   dispose(): void { this.gone = true; this.ear.close(); for (const p of this.friends) { p.root.removeFromParent(); p.dispose(); } if (this.hay) discard(this.hay); }
 }
