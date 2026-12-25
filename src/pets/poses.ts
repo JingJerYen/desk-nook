@@ -1,7 +1,7 @@
 // Body language for the signature tricks: each pose says where the parts want to be, the animator glides there.
 import type { EyeMode } from './face';
 import type { Species } from './species';
-export type Pose = 'stand' | 'meddle' | 'stare' | 'swipe' | 'peer' | 'bow' | 'tilt' | 'leap' | 'carry' | 'crouch' | 'soak' | 'glance' | 'hug' | 'perk' | 'nibble' | 'answer' | 'melt' | 'snooze' | 'open' | 'embrace' | 'nestle' | 'glide' | 'aim';
+export type Pose = 'stand' | 'perch' | 'meddle' | 'stare' | 'swipe' | 'peer' | 'bow' | 'tilt' | 'leap' | 'carry' | 'crouch' | 'soak' | 'glance' | 'hug' | 'perk' | 'nibble' | 'answer' | 'melt' | 'snooze' | 'open' | 'embrace' | 'nestle' | 'glide' | 'aim';
 /** Radians, added on top of the everyday motion. `watch` is how much the head may follow what it looks at, `tuck` pulls the legs in. */
 export interface Shape { lean: number; nod: number; tilt: number; turn: number; armLx: number; armLy: number; armRx: number; armRy: number; reach: number; ears: number; wagSpeed: number; wag: number; squat: number; tuck: number; legLx: number; legRx: number; watch: number; mouth: number; eyes: EyeMode }
 /** Arms held out to the sides instead of hanging down: raising them turns the shoulder another way. */
@@ -12,7 +12,7 @@ export const STAND: Shape = { lean: 0, nod: 0, tilt: 0, turn: 0, armLx: 0, armLy
 export const FLOP: Record<Species, { roll: number; tip: number; turn?: number; mid: number; rest: number; speed: number }> = {
   cat: { roll: 1.4, tip: 0.35, mid: 0.45, rest: 0.29, speed: 5 }, dog: { roll: 2.2, tip: 0.5, mid: 0.45, rest: 0.33, speed: 6 }, koala: { roll: 0, tip: 0.16, mid: 0.3, rest: 0.3, speed: 3 },
   capybara: { roll: 1.5, tip: 0.2, mid: 0.45, rest: 0.3, speed: 2.4 }, guinea: { roll: 0, tip: 0, mid: 0, rest: 0, speed: 2 },
-  bear: { roll: 0, tip: 0.8, mid: 0.36, rest: 0.29, speed: 4 }, duck: { roll: 2.75, tip: -0.1, turn: -0.95, mid: 0.22, rest: 0.25, speed: 5 },
+  bear: { roll: 0, tip: 0.8, mid: 0.36, rest: 0.29, speed: 4 }, duck: { roll: 2.35, tip: 0.05, turn: -0.4, mid: 0.22, rest: 0.25, speed: 5 },
 };
 /** Full turns on the spot when called. */
 export const TWIRLS: Record<Species, number> = { cat: 1, dog: 2, koala: 0, capybara: 0, guinea: 0, bear: 0, duck: 1 };
@@ -29,11 +29,12 @@ export const POSES: Record<Pose, (t: number, s: Species) => Partial<Shape>> = {
   glide: (t) => ({ nod: -0.2, armLx: -0.35, armRx: -0.35, armLy: 0.75, armRy: -0.75, legLx: 0.25 + sin(t * 20) * 0.12, legRx: 0.25 - sin(t * 20) * 0.12, watch: 0, eyes: 'happy' }),
   aim: (t) => ({ nod: 0.03, squat: 0.1, legLx: Math.max(0, sin(t * 16)) * 0.5, legRx: Math.max(0, -sin(t * 16)) * 0.5, wagSpeed: 3, wag: 2, watch: 0 }),
   stand: () => ({}),
+  perch: () => ({ lean: -0.3, nod: 0.12, wag: 1.6 }), // chest up on the cushion, for one that otherwise lies flat
   stare: () => ({ ears: -0.08, wagSpeed: 0.7, wag: 1.5 }),
   // paw up, a held breath, then the slap
   swipe: (t) => (t < SWIPE_HIT - 0.08 ? { armRx: -1.9, armRy: 0.35, reach: 1.35, tilt: -0.1, ears: -0.1, wag: 2 } : t < SWIPE_HIT + 0.14 ? { armRx: -0.75, armRy: -0.35, reach: 1.7, lean: 0.16, nod: 0.12, watch: 0.3, ears: -0.1 } : {}),
   // leaning over your work with one arm out; the face stays in view
-  meddle: (t) => ({ lean: 0.1, nod: -0.06, tilt: 0.2 + sin(t * 5) * 0.03, ears: 0.12, wagSpeed: 1.8, wag: 1.8, watch: 0.5 }),
+  meddle: (t, s) => ({ lean: s === 'duck' ? -0.24 : 0.1, nod: -0.06, tilt: 0.2 + sin(t * 5) * 0.03, ears: 0.12, wagSpeed: 1.8, wag: 1.8, watch: 0.5 }),
   peer: () => ({ lean: 0.24, nod: 0.38, watch: 0, ears: 0.1, wag: 1.6 }),
   bow: (t) => ({ lean: 0.34, nod: -0.34, squat: 0.1, armLx: -0.7, armRx: -0.7, wagSpeed: 1.5, wag: 2, mouth: 0.7 + sin(t * 9) * 0.2 }),
   tilt: () => ({ tilt: 0.42, ears: 0.12, wag: 0.4 }),

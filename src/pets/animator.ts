@@ -22,6 +22,8 @@ export class Animator {
   touched = 0; lean = 0;
   /** Extra sideways sway of the head, set by a trick (the bath's balancing act). */
   roll = 0;
+  /** 1 while its right arm is somewhere else: the felting mat draws the one that reaches over. */
+  armAway = 0;
   private shape: Shape = { ...STAND };
   readonly sway = new THREE.Vector3();
   private lastY = 0; private flop = 0; private side = 1; private lastHop: Brain['hop'] = null; private middle = new THREE.Vector3();
@@ -61,7 +63,7 @@ export class Animator {
     const paddle = b.hop ? sin(b.hop.t * Math.PI) * 0.5 : 0, wave = happy ? 0.8 : 0;
     const upL = -paddle - wave * (0.9 + sin(t * 13) * 0.25) + s.armLx, upR = -paddle - (happy ? wave * 0.9 : 0) + s.armRx;
     if (armsOut(b.species)) { bone.armL.rotation.set(0, s.armLy, -upL * 0.8); bone.armR.rotation.set(0, s.armRy, upR * 0.8); } else { bone.armL.rotation.set(upL, s.armLy, 0); bone.armR.rotation.set(upR, s.armRy, 0); }
-    bone.armL.scale.setScalar(s.reach); bone.armR.scale.setScalar(s.reach); bone.legL.scale.setScalar(1 - s.tuck); bone.legR.scale.setScalar(1 - s.tuck); const kick = push * sin(t * 22) * 0.6; bone.legL.rotation.x = (slide ? max(0, kick) : paddle * 0.6) + s.legLx; bone.legR.rotation.x = (slide ? max(0, -kick) : paddle * 0.6) + s.legRx;
+    bone.armL.scale.setScalar(s.reach); bone.armR.scale.setScalar(this.armAway ? 0.01 : s.reach); bone.legL.scale.setScalar(1 - s.tuck); bone.legR.scale.setScalar(1 - s.tuck); const kick = push * sin(t * 22) * 0.6; bone.legL.rotation.x = (slide ? max(0, kick) : paddle * 0.6) + s.legLx; bone.legR.rotation.x = (slide ? max(0, -kick) : paddle * 0.6) + s.legRx;
 
     this.blinkIn -= dt; if (this.blinkIn < 0 && this.blink < 0) { this.blink = 0; this.blinkIn = T.BLINK_MIN + Math.random() * (T.BLINK_MAX - T.BLINK_MIN); }
     if (this.blink >= 0) { this.blink += dt / T.BLINK_TIME; if (this.blink > 1) this.blink = -1; }
