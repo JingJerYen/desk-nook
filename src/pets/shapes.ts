@@ -6,7 +6,7 @@ export interface Face {
   eyes: { x: number; y: number; z?: number; r: number; yaw: number; sleepy?: boolean };
   nose?: { y: number; r: V3; col: string };
   nostril?: [number, number];
-  mouth: { y: number; w: number };
+  mouth: { y: number; w: number; /** A bill is its own mouth, so no smile is drawn. */ bill?: boolean };
   blush: V3;
   brow?: { x: number; y: number; col: string };
   whiskers?: boolean;
