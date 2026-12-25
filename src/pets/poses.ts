@@ -23,8 +23,8 @@ const { sin } = Math;
 export const POSES: Record<Pose, (t: number, s: Species) => Partial<Shape>> = {
   // the bear: arms wide and bobbing, then closing around your finger
   open: (t) => ({ armLx: -0.25 + sin(t * 5) * 0.16, armRx: -0.25 + sin(t * 5) * 0.16, armLy: -0.2, armRy: 0.2, reach: 1.1, nod: -0.08, tilt: sin(t * 2.5) * 0.1, ears: sin(t * 5) * 0.08, mouth: 0.5 }),
-  embrace: (t) => { const k = Math.min(1, t / 1.4); return { armLy: -1.12 * k, armRy: 1.12 * k, armLx: 0.12 * k, armRx: 0.12 * k, reach: 1 + 0.22 * k, nod: 0.14 * k, tilt: 0.12 * k + sin(t * 1.3) * 0.05, watch: 1 - k, ears: 0.1, eyes: t > 0.5 ? 'happy' : 'open' }; },
-  nestle: (t) => ({ armLy: -1.16, armRy: 1.16, armLx: 0.16, armRx: 0.16, reach: 1.24, nod: 0.24, tilt: 0.2 + sin(t * 0.9) * 0.03, lean: 0.05, squat: 0.05, watch: 0, ears: 0.14, wag: 0, eyes: 'closed' }),
+  embrace: (t) => { const k = Math.min(1, t / 1.4); return { armLy: -1.12 * k, armRy: 1.12 * k, armLx: 0.12 * k, armRx: 0.12 * k, reach: 1 + 0.22 * k, nod: -0.06 * k, tilt: 0.12 * k + sin(t * 1.3) * 0.05, watch: 1 - 0.4 * k, ears: 0.1, eyes: t > 0.5 ? 'happy' : 'open' }; },
+  nestle: (t) => ({ armLy: -1.16, armRy: 1.16, armLx: 0.16, armRx: 0.16, reach: 1.24, nod: 0.02, tilt: 0.24 + sin(t * 0.9) * 0.03, lean: 0.03, squat: 0.05, watch: 0.5, ears: 0.14, wag: 0, eyes: 'closed' }),
   // the duck: chin up, wings back, feet trailing; and wound up before you let go
   glide: (t) => ({ nod: -0.2, armLx: -0.35, armRx: -0.35, armLy: 0.75, armRy: -0.75, legLx: 0.25 + sin(t * 20) * 0.12, legRx: 0.25 - sin(t * 20) * 0.12, watch: 0, eyes: 'happy' }),
   aim: (t) => ({ nod: 0.03, squat: 0.1, legLx: Math.max(0, sin(t * 16)) * 0.5, legRx: Math.max(0, -sin(t * 16)) * 0.5, wagSpeed: 3, wag: 2, watch: 0 }),

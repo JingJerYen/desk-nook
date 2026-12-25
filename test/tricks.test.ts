@@ -3,6 +3,8 @@ import { RustleMeter } from '../src/audio/ear';
 import { Store, diary } from '../src/core/store';
 import { dye, SESAME } from '../src/pets/coat';
 import { Brain, type Surroundings } from '../src/pets/brain';
+import { glideTo, nextPond, rate } from '../src/tricks/slide';
+import { T } from '../src/tuning';
 const box = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
 const world: Surroundings = { ball: null, bowl: null, viewer: { x: 0, z: 3 }, roam: 1.5 };
 describe('cues', () => {
@@ -24,6 +26,13 @@ describe('focus time', () => {
 describe('signature stickers', () => {
   it('gives one per pet per day and remembers the best try', () => { const s = new Store(null, () => new Date(2026, 0, 5)), got: string[] = []; s.onStar = (p) => got.push(p); s.choose('capybara'); s.trick(3); s.trick(5); s.trick(4); expect(got).toEqual(['capybara']); expect(s.page().counts.capybara?.best).toBe(5); expect(diary(s.page(), s.nameOf).join()).toContain('5 顆柚子'); });
   it('opens saves made before tricks existed', () => { const mem = box(), old = new Store(mem, () => new Date(2026, 0, 5)); old.feed(); const raw = JSON.parse(mem.getItem('desk-nook')!); delete raw.sound; delete raw.focus; mem.setItem('desk-nook', JSON.stringify(raw)); const s = new Store(mem, () => new Date(2026, 0, 5)); expect(s.sound).toBe(true); expect(s.focus).toBeNull(); s.trick(2); expect(s.page().stars).toEqual(['cat']); });
+});
+describe('the belly slide', () => {
+  const o = { x: 0, z: 0 };
+  it('goes further the harder you flick, straight along the finger', () => { const slow = glideTo(o, { x: 0, z: -3 }, 0.9, 3), fast = glideTo(o, { x: 0, z: -3 }, 2.4, 3); expect(slow.x).toBeCloseTo(0); expect(slow.z).toBeLessThan(-0.3); expect(fast.z).toBeLessThan(slow.z - 0.5); expect(fast.edge).toBe(false); });
+  it('never leaves the desk, wherever it starts', () => { for (let i = 0; i < 200; i++) { const a = i * 0.7, b = i * 1.9, from = { x: Math.cos(a) * 1.2, z: Math.sin(a) * 1.2 }, end = glideTo(from, { x: Math.cos(b), z: Math.sin(b) }, 9, 1.25); expect(Math.hypot(end.x, end.z)).toBeLessThan(1.36); } });
+  it('scores the middle best', () => { expect([0, 0.4, 0.8, 1.1].map((k) => rate(k * T.POND_RADIUS))).toEqual([3, 2, 1, 0]); });
+  it('puts every pond within reach of some flick, and on screen when it can', () => { for (let i = 0; i < 100; i++) { const from = { x: Math.cos(i) * 0.9, z: Math.sin(i) * 0.9 }, p = nextPond(from, 1.25, (q) => q.z < 0.6), d = Math.hypot(p.x - from.x, p.z - from.z); expect(d).toBeGreaterThan(T.POND_NEAR); expect(d).toBeLessThan(T.POND_FAR); expect(p.z).toBeLessThan(0.6); expect(Math.hypot(p.x, p.z)).toBeLessThanOrEqual(1); } });
 });
 describe('listening for a bag', () => {
   const run = (f: (t: number) => [number, number]) => { const m = new RustleMeter(); let s = 0; for (let i = 0; i < 180; i++) s += m.feed(...f(i / 60), 1 / 60) > 0 ? 1 : 0; return s / 180; };

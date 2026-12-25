@@ -15,8 +15,8 @@ export function craftView(store: Store, go: { make: (id: PieceId) => void; look:
   /** Tapping a colour says which pet gives it and what is left for today. */
   function source(w: Wool): HTMLElement {
     const from = givers(w), left = from.map((s) => { const { brush, trick } = b.today(s), ways = [brush && `梳毛 ${brush}\u00a0顆`, trick && `${INFO[s].trick.name}最多 ${trick}\u00a0顆`].filter(Boolean).join('，'); return { name: store.nameOf(s), ways }; }), one = left[0];
-    const lines = from.length === 1 ? [one.ways ? `${one.name}給的。今天帶牠上桌還能拿：${one.ways}` : `${one.name}今天的都給你了，明天再來`] : left.map((g) => `${g.name}：${g.ways ? `今天還有${g.ways}` : '今天的都給你了'}`);
-    return h('div', { cls: 'about' }, h('h2', {}, `${WOOL[w].name}毛球`), ...lines.map((t) => h('p', {}, t)));
+    if (from.length === 1) return h('div', { cls: 'about' }, h('h2', {}, `${WOOL[w].name}毛球`), h('p', {}, one.ways ? `${one.name}給的。今天帶牠上桌還能拿：${one.ways}` : `${one.name}今天的都給你了，明天再來`));
+    return h('div', { cls: 'about both' }, h('h2', {}, `${WOOL[w].name}毛球`, h('small', {}, '今天還能拿')), ...left.map((g) => h('p', {}, h('b', {}, g.name), h('span', {}, g.ways || '都給你了，明天再來')))); // one line each, however long a name is
   }
   function detail(): HTMLElement[] {
     if (asked) return [source(asked)];

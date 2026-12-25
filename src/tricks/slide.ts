@@ -7,14 +7,15 @@ type Spot = { x: number; z: number };
 const { hypot, min, max, cos, sin } = Math;
 /** Where a flick ends: `power` is its speed in screen heights a second. It stops at the edge of the desk it may use. */
 export function glideTo(from: Spot, way: Spot, power: number, roam: number): Spot & { edge: boolean } {
-  const k = min(1, max(0, (power - T.THROW_SLOW) / (T.THROW_FAST - T.THROW_SLOW))), d = T.SLIDE_NEAR + (T.SLIDE_FAR - T.SLIDE_NEAR) * k, n = hypot(way.x, way.z) || 1, ux = way.x / n, uz = way.z / n, end = roam + 0.1;
+  const k = min(1, max(0, (power - T.THROW_SLOW) / (T.THROW_FAST - T.THROW_SLOW))), d = T.SLIDE_NEAR + (T.SLIDE_FAR - T.SLIDE_NEAR) * k, n = hypot(way.x, way.z) || 1, ux = way.x / n, uz = way.z / n, end = roam * 0.85; // its bill sticks out well ahead of it
+ 
   const p = from.x * ux + from.z * uz, room = -p + Math.sqrt(max(0, p * p - (from.x ** 2 + from.z ** 2) + end * end)), edge = d > room, far = edge ? max(0, room) : d; return { x: from.x + ux * far, z: from.z + uz * far, edge };
 }
 /** 3 in the middle, 2 well in, 1 just inside, 0 outside. */
 export const rate = (off: number): 0 | 1 | 2 | 3 => (off < T.POND_RADIUS * 0.3 ? 3 : off < T.POND_RADIUS * 0.65 ? 2 : off < T.POND_RADIUS ? 1 : 0);
 /** A new place for the pond: a fair slide away, on the desk, and where the player can see it. */
 export function nextPond(from: Spot, roam: number, seen: (p: Spot) => boolean, rnd: () => number = Math.random): Spot {
-  let best: Spot = { x: 0, z: 0 }, score = -1; for (let i = 0; i < 40; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * roam * 0.8, p = { x: cos(a) * r, z: sin(a) * r }, d = hypot(p.x - from.x, p.z - from.z), s = (seen(p) ? 2 : 0) + (d > T.POND_NEAR && d < T.POND_FAR ? 1 : 0) + min(d, 1) * 0.1; if (s > score) { score = s; best = p; } } return best;
+  let best: Spot = { x: 0, z: 0 }, score = -1; for (let i = 0; i < 40; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * roam * 0.7, p = { x: cos(a) * r, z: sin(a) * r }, d = hypot(p.x - from.x, p.z - from.z), s = (seen(p) ? 2 : 0) + (d > T.POND_NEAR && d < T.POND_FAR ? 1 : 0) + min(d, 1) * 0.1; if (s > score) { score = s; best = p; } } return best;
 }
 export class Slide implements Trick {
   phase: 'come' | 'ready' | 'slide' | 'stop' = 'come'; pond: Spot = { x: 0, z: 0 }; hits = 0; private t = 0; private water: THREE.Object3D; private grow = 0; private from: Spot = { x: 0, z: 0 }; private to: Spot & { edge: boolean } = { x: 0, z: 0, edge: false }; private time = 1; private trail = 0; private v = new THREE.Vector3();
@@ -22,7 +23,7 @@ export class Slide implements Trick {
   constructor(private c: Cast) { this.water = pond(T.POND_RADIUS); this.water.visible = false; c.stage.group.add(this.water); const w = towards(c), r = min(0.8, c.stage.roam * 0.6); c.pet.brain.act('stand', { goal: { x: w.x * r, z: w.z * r, stop: 0.1, speed: 1.4 }, face: { x: 0, z: 0 } }); c.hint('牠趴好了，等你推一把'); }
   private go(p: Slide['phase']): void { this.phase = p; this.t = 0; }
   private seen = (p: Spot): boolean => { const s = this.c.screen(this.v.set(p.x, 0, p.z)); return !!s && s.x > 60 && s.x < innerWidth - 60 && s.y > 110 && s.y < innerHeight - 190; };
-  private aim(): void { const b = this.c.pet.brain; this.pond = nextPond(b, this.c.stage.roam, this.seen); this.water.position.set(this.pond.x, 0, this.pond.z); this.water.visible = true; this.grow = 0; b.act('aim', { face: this.pond }); this.c.sound('plop'); this.c.hint(this.hits ? '池塘換地方了，再滑一次' : '往池塘的方向滑一下，牠就用肚子溜過去'); this.go('ready'); }
+  private aim(): void { const b = this.c.pet.brain; this.pond = nextPond(b, this.c.stage.roam, this.seen); this.water.position.set(this.pond.x, 0, this.pond.z); this.water.visible = true; this.grow = 0; b.act('aim', { face: this.pond }); this.c.sound('plop'); this.c.hint(this.hits ? '池塘換地方了，再滑一次' : '朝池塘滑一下，牠就溜過去'); this.go('ready'); }
 
   down(x: number, y: number): boolean { if (this.phase !== 'ready') return this.phase === 'slide'; const now = performance.now(); this.grip = { x, y, at: now, way: { x: 0, z: 0 }, lastX: x, lastY: y, lastAt: now, speed: 0 }; return true; }
   move(x: number, y: number): void { const g = this.grip; if (!g) return; const now = performance.now(), v = hypot(x - g.lastX, y - g.lastY) / innerHeight / max(0.001, (now - g.lastAt) / 1000); g.speed += (v - g.speed) * 0.5; g.lastX = x; g.lastY = y; g.lastAt = now; const a = this.c.desk(g.x, g.y), b = this.c.desk(x, y); if (a && b) g.way = { x: b.x - a.x, z: b.z - a.z }; }

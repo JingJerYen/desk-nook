@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PIECE, PIECES } from '../src/core/pieces';
+import { givers, PIECE, PIECES, WOOLS } from '../src/core/pieces';
 import { diary, Store } from '../src/core/store';
 import { SPECIES } from '../src/pets/species';
 import { T } from '../src/tuning';
@@ -9,6 +9,10 @@ describe('wool', () => {
   it('comes from a good brushing, once a day', () => { let d = 5; const s = new Store(null, () => day(d)); s.brush(T.BRUSH_FOR_STICKER / 2); expect(s.basket.wool('cat')).toBe(0); s.brush(9); s.brush(9); expect(s.basket.wool('cat')).toBe(1); d = 6; s.brush(9); expect(s.basket.wool('cat')).toBe(2); });
   it('comes from tricks up to a daily limit', () => { let d = 5; const s = new Store(null, () => day(d)), got: number[] = []; s.basket.onWool = (_, n) => got.push(n); for (let i = 0; i < 6; i++) s.trick(3); expect(s.basket.wool('cat')).toBe(T.WOOL_TRICKS_A_DAY); expect(got).toEqual([1, 1, 1]); expect(s.basket.leftToday('cat')).toBe(T.WOOL_BRUSH); d = 6; s.trick(3); expect(s.basket.wool('cat')).toBe(T.WOOL_TRICKS_A_DAY + 1); });
   it('is each pet\'s own, and longer focus gives more', () => { const s = new Store(null, () => day(5)); s.trick(5, 'koala'); expect(s.basket.wool('koala')).toBe(1); const l = new Store(null, () => day(5)); l.trick(25, 'koala'); expect(l.basket.wool('koala')).toBe(3); expect(l.basket.wool('cat')).toBe(0); });
+});
+describe('two pets, one colour', () => {
+  it('pays the bear and the duck into colours that exist already, each with its own daily share', () => { const s = new Store(null, () => day(5)); s.trick(3, 'cat'); s.trick(8, 'bear'); s.trick(8, 'bear'); s.trick(3, 'duck'); expect(s.basket.wool('cat')).toBe(3); expect(s.basket.wool('capybara')).toBe(1); for (let i = 0; i < 9; i++) s.trick(8, 'bear'); expect(s.basket.wool('cat')).toBe(1 + T.WOOL_TRICKS_A_DAY); expect(s.basket.leftToday('cat')).toBe(T.WOOL_BRUSH + T.WOOL_TRICKS_A_DAY - 1); });
+  it('leaves no pet without a colour and no colour without a pet', () => { for (const w of WOOLS) expect(givers(w)).toContain(w); expect(WOOLS.flatMap(givers).sort()).toEqual([...SPECIES].sort()); });
 });
 describe('patterns', () => {
   it('open three first and then as you finish more', () => { const s = new Store(null, () => day(5)), b = s.basket; rich(s); expect(PIECES.filter((p) => b.isOpen(p))).toEqual(['scarf', 'bow', 'egg']); expect(b.finish('scarf', 1)).toEqual([]); expect(b.finish('scarf', 2)).toEqual([]); expect(b.finish('egg', 1)).toEqual(['beanie', 'bell', 'daisy']); });

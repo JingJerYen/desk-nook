@@ -4,7 +4,7 @@
 
 **直接玩：<https://jingjeryen.github.io/desk-nook/>**（AR 請用 Android 的 Chrome 打開）
 
-五隻寵物都是原創造型，和任何商業角色無關。
+七隻寵物都是原創造型，和任何商業角色無關。
 
 ## 執行
 
@@ -34,8 +34,8 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `src/tuning.ts` | 所有手感參數 | 調校時只動這裡 |
 | `src/debug.ts` | 角落的除錯資訊 | 回報問題時講得出數字 |
 | `src/main.ts` | 接起畫面、按鈕和主迴圈 | 只接線，不放玩法 |
-| `src/pets/sdf.ts`、`shapes.ts` | 用數學形狀捏出五隻寵物 | 只在烘焙時執行，手機不用算 |
-| `src/pets/newcomers.ts` | 還沒進遊戲的新寵物造型：穿手縫衣服的小熊、趴著的小鴨子 | 草稿分開放，不影響現有五隻 |
+| `src/pets/sdf.ts`、`shapes.ts` | 用數學形狀捏出寵物 | 只在烘焙時執行，手機不用算 |
+| `src/pets/bear-duck.ts` | 後來加入的兩隻：穿手縫衣服的小熊、趴著的小鴨子 | 分開放，造型檔才不會太長 |
 | `src/pets/cloth.ts` | 縫在身上的布料：燈芯絨、格子、背心、袖子和鈕扣 | 布紋要逐點畫才清楚，跟毛的畫法不同 |
 | `src/pets/format.ts` | 烘焙檔的寫入和讀取 | 寫和讀放一起才不會對不上 |
 | `src/pets/brain.ts` | 寵物決定做什麼 | 沒有畫面，可以單獨測試 |
@@ -43,8 +43,8 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `src/pets/fur.ts` | 羊毛氈質感 | 地毯和寵物共用 |
 | `src/pets/poses.ts` | 招牌互動用的肢體動作：盯人、出手、跳接、泡澡、抱著睡 | 加新動作只要加一行 |
 | `src/pets/coat.ts` | 把同一隻寵物染成別的毛色 | 芝麻和米粒不用多下載檔案 |
-| `src/tricks/director.ts` | 招牌互動從按下按鈕到收場的流程 | 五個互動不必各自處理按鈕和麥克風 |
-| `src/tricks/push.ts`、`leap.ts`、`hug.ts`、`bath.ts`、`herd.ts` | 貓、狗、無尾熊、水豚、天竺鼠的互動規則 | 一種玩法一個檔，互不影響 |
+| `src/tricks/director.ts` | 招牌互動從按下按鈕到收場的流程 | 每個互動不必各自處理按鈕和麥克風 |
+| `src/tricks/push.ts`、`leap.ts`、`hug.ts`、`bath.ts`、`herd.ts`、`embrace.ts`、`slide.ts` | 貓、狗、無尾熊、水豚、天竺鼠、小熊、小鴨子的互動規則 | 一種玩法一個檔，互不影響 |
 | `sounds/mix.mjs`、`sounds/raw/` | 每個音效由哪些錄音疊成、多快、多大聲 | 改音效只動這份清單；錄音都是 CC0，來源在 `sounds/CREDITS.md` |
 | `sounds/dsp.mjs`、`scripts/mix-sounds.mjs` | 變速、濾波、量手機上的響度，打包成 `public/sounds.json`（遊戲用）和 `public/listen.json`（試聽頁用） | 在電腦上先混好，手機只要播放 |
 | `src/audio/sound.ts`、`speaker.ts`、`names.ts` | 播放、隨機換版本、靜音、總音量 | 喇叭那一段獨立出來，檢查時量的就是手機會播的 |
@@ -54,7 +54,7 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `music/band.mjs`、`scripts/mix-music.mjs` | 讓樂器照譜演奏，混成 `public/music/` 的 mp3 | 演奏方式和譜分開；樂器錄音都是 CC0，來源在 `music/CREDITS.md` |
 | `src/audio/ear.ts` | 用麥克風分辨塑膠袋聲 | 判斷規則沒有畫面，可以單獨測試 |
 | `src/world/marker.ts` | 圈出真的杯子、畫出真的桌緣 | 只做測量，不管之後拿來玩什麼 |
-| `src/world/meals.ts` | 五隻寵物各自的餐點、餐具和吃剩的東西 | 換菜單只動這裡 |
+| `src/world/meals.ts` | 每隻寵物各自的餐點、餐具和吃剩的東西 | 換菜單只動這裡 |
 | `src/world/toys.ts` | 互動用的道具和隱形遮擋物 | 道具外觀和規則分開 |
 | `src/world/stage.ts` | 桌面上的規則：餵食、丟球、叫牠 | AR 和虛擬桌面共用同一份 |
 | `src/world/turntable.ts` | 小窩裡用手指轉寵物，過一會兒自己轉回來 | 沒有畫面，可以單獨測試；手感在 `tuning.ts` 的 `SPIN_*` |
@@ -64,14 +64,14 @@ AR 需要 Android 手機、Chrome 和 HTTPS 網址，手機也要支援 ARCore�
 | `src/core/names.ts` | 名字的整理和長度限制 | 規則單純，可以單獨測試 |
 | `src/ui/naming.ts` | 取名字的卡片和鉛筆按鈕 | 首頁和夥伴頁共用 |
 | `src/core/store.ts` | 狀態、手帳、存檔 | 沒有畫面，可以單獨測試 |
-| `src/core/pieces.ts` | 十二件配件要什麼毛球、多難、何時打開 | 純資料，調整難易度只動這裡 |
+| `src/core/pieces.ts` | 十二件配件要什麼毛球、多難、何時打開，還有哪隻寵物給哪種顏色 | 純資料，調整難易度只動這裡 |
 | `src/core/basket.ts` | 毛球收支、作品星星、誰戴了什麼 | 沒有畫面，可以單獨測試 |
 | `src/craft/bench.ts` | 戳羊毛氈的規則：毛何時鬆開、寵物何時伸手、怎麼算星星 | 沒有畫面，可以用假玩家試難度 |
 | `src/craft/spots.ts` | 在作品上找出看得到、又離得夠開的位置 | 每件形狀都不同，不必一件一件手動標 |
 | `src/tricks/felting.ts` | 把規則畫出來：墊子、戳針、鬆毛、伸過來的手 | 規則和畫面分開 |
 | `src/pets/felt.ts` | 做小件毛氈的工具：球、圈、繩、上色、長毛 | 配件和墊子上的毛共用 |
 | `src/pets/wearables.ts` | 十二件配件的做法 | 加新配件只要加一段 |
-| `src/pets/fit.ts` | 每隻寵物的頭頂、臉、脖子、背在哪裡 | 一件配件五隻都能戴，不必做五份 |
+| `src/pets/fit.ts` | 每隻寵物的頭頂、臉、脖子、背在哪裡 | 一件配件每隻都能戴，不必一隻做一份 |
 | `src/pets/wardrobe.ts` | 穿上、脫下、跟著身體動 | 寵物本身不用知道有哪些配件 |
 | `src/ui/` | 小窩、配件、戳羊毛氈、專心計時、手帳、夥伴、桌面操作列 | 一個畫面一個檔 |
 
@@ -111,7 +111,7 @@ node scripts/check-name.mjs
 node scripts/check-love.mjs
 ```
 
-前三支用假的 AR 手機走完找桌面、放置、照顧、拍照和招牌互動（最後一個字換成 `dog`、`koala`、`capybara`、`guinea` 測其他四隻），不能代替真機測試。`check-sound.mjs` 不用開網站，它量每個音效在手機喇叭上的響度和延遲。
+前三支用假的 AR 手機走完找桌面、放置、照顧、拍照和招牌互動（最後一個字換成 `dog`、`koala`、`capybara`、`guinea`、`bear`、`duck` 測其他六隻），不能代替真機測試。`check-sound.mjs` 不用開網站，它量每個音效在手機喇叭上的響度和延遲。
 
 改了 `sounds/mix.mjs` 之後要重新混音（需要 ffmpeg），再把 `public/sounds.json` 和 `public/listen.json` 一起提交：
 
